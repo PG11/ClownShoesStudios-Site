@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>Globs</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/index-CXDnBxbP.js"></script>
+    <script type="module" crossorigin src="./assets/index-z9X-EykP.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CWA3-ufs.css">
   </head>
   <body>
@@ -148,6 +148,10 @@
     <dialog id="setup" aria-labelledby="setupTitle">
       <h2 id="setupTitle">Pick your Globs</h2>
       <div id="teamGrid" class="team-grid"></div>
+      <div class="setup-row">
+        <h3>Game</h3>
+        <div id="gameChips" class="chips"></div>
+      </div>
       <div class="setup-row" id="levelRow">
         <h3>Bot difficulty</h3>
         <div id="opponentChips" class="chips"></div>
@@ -156,7 +160,7 @@
         <h3 id="rivalLabel">Bot's team</h3>
         <div id="rivalChips" class="chips"></div>
       </div>
-      <div class="setup-row">
+      <div class="setup-row" id="arenaRow">
         <h3>Arena</h3>
         <div id="arenaChips" class="chips"></div>
       </div>
@@ -175,7 +179,8 @@
         <div class="online-cols">
           <div class="online-card">
             <h3>Host a game</h3>
-            <div id="hostArena" class="chips"></div>
+            <div id="hostGame" class="chips"></div>
+            <div id="hostArenaRow"><div id="hostArena" class="chips"></div></div>
             <label class="check"><input type="checkbox" id="hostPublic" checked /> List it in the lobby</label>
             <button class="btn pri" id="hostGo" type="button">Host game</button>
           </div>
