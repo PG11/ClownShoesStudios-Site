@@ -2,9 +2,10 @@
  * Globs service worker: makes the game installable and playable offline
  * (online matches still need a connection). Pages are network-first, so a new
  * release shows up on the next visit; hashed build assets never change, so
- * they come straight from the cache once fetched.
+ * they come straight from the cache once fetched. The page's "is there a new
+ * version?" check (?fresh) always goes to the network.
  */
-const CACHE = 'globs-v1';
+const CACHE = 'globs-v2';
 const SHELL = ['./', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -27,6 +28,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Leave other sites (the online game server) alone.
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('fresh')) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(
