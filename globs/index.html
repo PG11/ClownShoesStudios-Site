@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Globs</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/index-agPWBBo9.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BGdcTrcv.css">
+    <script type="module" crossorigin src="./assets/index-CBO8_yu_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BVzfDiBI.css">
   </head>
   <body>
-    <header class="top">
+    <header class="top" id="top">
       <h1 class="logo">
         <svg viewBox="0 -22 400 228" role="img" aria-label="Globs">
           <defs>
@@ -87,7 +87,7 @@
       </div>
     </section>
 
-    <section class="bar">
+    <section class="bar" id="bar">
       <div class="score" aria-live="polite">
         <span class="dot" id="d0"></span><span id="s0">0</span><small>–</small><span id="s1">0</span><span class="dot" id="d1"></span>
       </div>
@@ -95,10 +95,15 @@
       <div class="btns">
         <button class="btn" id="clear" type="button">Clear arrows</button>
         <button class="btn pri" id="lock" type="button">Lock in</button>
-        <button class="btn" id="teams" type="button">Teams &amp; arena</button>
-        <button class="btn" id="new" type="button">New game</button>
-        <button class="btn toggle" id="mute" type="button" aria-pressed="true">Sound on</button>
-        <button class="btn toggle" id="music" type="button" aria-pressed="true">Music on</button>
+        <button class="btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extras">More</button>
+        <div class="extras" id="extras">
+          <button class="btn" id="teams" type="button">Teams &amp; arena</button>
+          <button class="btn" id="new" type="button">New game</button>
+          <button class="btn online-btn" id="onlineBtn" type="button" hidden>Play online</button>
+          <button class="btn toggle" id="mute" type="button" aria-pressed="true">Sound on</button>
+          <button class="btn toggle" id="music" type="button" aria-pressed="true">Music on</button>
+          <button class="btn" id="rulesBtn" type="button">How to play</button>
+        </div>
       </div>
     </section>
 
@@ -134,6 +139,43 @@
       <div class="setup-go">
         <button class="btn pri" id="startGame" type="button">Let's glob!</button>
       </div>
+    </dialog>
+
+    <dialog id="online" aria-labelledby="onlineTitle">
+      <h2 id="onlineTitle">Play online</h2>
+      <p class="online-msg" id="onlineMsg" role="status" aria-live="polite"></p>
+      <section class="online-screen" data-screen="connecting">
+        <p class="online-big">Connecting…</p>
+      </section>
+      <section class="online-screen" data-screen="menu">
+        <div class="online-cols">
+          <div class="online-card">
+            <h3>Host a game</h3>
+            <div id="hostArena" class="chips"></div>
+            <label class="check"><input type="checkbox" id="hostPublic" checked /> List it in the lobby</label>
+            <button class="btn pri" id="hostGo" type="button">Host game</button>
+          </div>
+          <div class="online-card">
+            <h3>Join a game</h3>
+            <form id="codeForm" class="code-row">
+              <input id="codeIn" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Game code" />
+              <button class="btn pri" type="submit">Join</button>
+            </form>
+            <ul id="openList" class="open-list" aria-label="Games waiting for a player"></ul>
+          </div>
+        </div>
+      </section>
+      <section class="online-screen" data-screen="waiting">
+        <p class="online-big">Waiting for an opponent…</p>
+        <p>Share this code with a friend:</p>
+        <p class="big-code" id="waitCode"></p>
+      </section>
+      <section class="online-screen" data-screen="picking">
+        <p class="online-big" id="pickInfo"></p>
+        <div id="pickGrid" class="team-grid"></div>
+        <p class="online-timer" id="pickTimer"></p>
+      </section>
+      <div class="setup-go"><button class="btn" id="onlineClose" type="button">Close</button></div>
     </dialog>
 
   </body>
