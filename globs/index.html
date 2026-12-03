@@ -7,10 +7,33 @@
     <meta name="color-scheme" content="light dark" />
     <title>Globs</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/index-CBO8_yu_.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BVzfDiBI.css">
+    <script type="module" crossorigin src="./assets/index-CXDnBxbP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CWA3-ufs.css">
   </head>
   <body>
+    <div class="home" id="home" hidden>
+      <div class="home-inner">
+        <h2 class="logo home-logo" id="homeLogo" aria-label="Globs"></h2>
+        <p class="home-tag">Flick your globs. Sink their king. Try not to fall in.</p>
+        <nav class="home-modes" aria-label="Choose how to play">
+          <button class="mode-card" type="button" data-mode="single" style="--accent: var(--pink)">
+            <canvas aria-hidden="true"></canvas>
+            <strong>Single Player</strong>
+            <span>Take on the bots, from easy to hard.</span>
+          </button>
+          <button class="mode-card" type="button" data-mode="hot" style="--accent: var(--goo)">
+            <canvas aria-hidden="true"></canvas>
+            <strong>Hot Seat</strong>
+            <span>Two players, one screen. No peeking!</span>
+          </button>
+          <button class="mode-card" type="button" data-mode="online" style="--accent: var(--sky)">
+            <canvas aria-hidden="true"></canvas>
+            <strong>Online</strong>
+            <span>Host a game, or join a friend with a code.</span>
+          </button>
+        </nav>
+      </div>
+    </div>
     <header class="top" id="top">
       <h1 class="logo">
         <svg viewBox="0 -22 400 228" role="img" aria-label="Globs">
@@ -97,6 +120,7 @@
         <button class="btn pri" id="lock" type="button">Lock in</button>
         <button class="btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extras">More</button>
         <div class="extras" id="extras">
+          <button class="btn" id="homeBtn" type="button">Main menu</button>
           <button class="btn" id="teams" type="button">Teams &amp; arena</button>
           <button class="btn" id="new" type="button">New game</button>
           <button class="btn online-btn" id="onlineBtn" type="button" hidden>Play online</button>
@@ -124,8 +148,8 @@
     <dialog id="setup" aria-labelledby="setupTitle">
       <h2 id="setupTitle">Pick your Globs</h2>
       <div id="teamGrid" class="team-grid"></div>
-      <div class="setup-row">
-        <h3>Play against</h3>
+      <div class="setup-row" id="levelRow">
+        <h3>Bot difficulty</h3>
         <div id="opponentChips" class="chips"></div>
       </div>
       <div class="setup-row">
