@@ -7,8 +7,15 @@
     <meta name="color-scheme" content="light dark" />
     <title>Globs</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/index-z9X-EykP.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CWA3-ufs.css">
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <meta name="theme-color" content="#1f1538" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Globs" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script type="module" crossorigin src="./assets/index-BNGliNZN.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CTvKINa5.css">
   </head>
   <body>
     <div class="home" id="home" hidden>
@@ -32,6 +39,7 @@
             <span>Host a game, or join a friend with a code.</span>
           </button>
         </nav>
+        <p class="home-foot"><button class="home-link" id="homeRules" type="button">How to play</button></p>
       </div>
     </div>
     <header class="top" id="top">
@@ -95,6 +103,9 @@
         <p class="arena-tag"><span id="arenaName">Arena</span></p>
         <p id="matchup">Knock enemy globs into the pits for points; sink their king to win outright. First to 3.</p>
       </div>
+      <div class="score" aria-live="polite" aria-label="Score">
+        <span class="dot" id="d0"></span><span id="s0">0</span><small>–</small><span id="s1">0</span><span class="dot" id="d1"></span>
+      </div>
     </header>
 
     <section class="stage">
@@ -111,39 +122,59 @@
     </section>
 
     <section class="bar" id="bar">
-      <div class="score" aria-live="polite">
-        <span class="dot" id="d0"></span><span id="s0">0</span><small>–</small><span id="s1">0</span><span class="dot" id="d1"></span>
-      </div>
-      <div id="status" aria-live="polite"></div>
       <div class="btns">
-        <button class="btn" id="clear" type="button">Clear arrows</button>
-        <button class="btn pri" id="lock" type="button">Lock in</button>
-        <button class="btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extras">More</button>
-        <div class="extras" id="extras">
-          <button class="btn" id="homeBtn" type="button">Main menu</button>
-          <button class="btn" id="teams" type="button">Teams &amp; arena</button>
-          <button class="btn" id="new" type="button">New game</button>
-          <button class="btn online-btn" id="onlineBtn" type="button" hidden>Play online</button>
-          <button class="btn toggle" id="mute" type="button" aria-pressed="true">Sound on</button>
-          <button class="btn toggle" id="music" type="button" aria-pressed="true">Music on</button>
-          <button class="btn" id="rulesBtn" type="button">How to play</button>
+        <button class="btn clear-btn" id="clear" type="button">Clear<span class="not-phone"> arrows</span></button>
+        <button class="btn pri" id="lock" type="button">Launch!</button>
+        <div class="more-wrap">
+          <button class="btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extras">More</button>
+          <div class="extras" id="extras">
+            <button class="btn" id="homeBtn" type="button">Main menu</button>
+            <button class="btn" id="teams" type="button">Teams &amp; arena</button>
+            <button class="btn" id="new" type="button">New game</button>
+            <button class="btn online-btn" id="onlineBtn" type="button" hidden>Play online</button>
+            <button class="btn" id="rulesBtn" type="button">How to play</button>
+            <button class="btn install-btn" id="installBtn" type="button" hidden>Install app</button>
+            <div class="toggle-row">
+              <button class="btn toggle" id="mute" type="button" aria-pressed="true">Sound on</button>
+              <button class="btn toggle" id="music" type="button" aria-pressed="true">Music on</button>
+            </div>
+          </div>
         </div>
       </div>
+      <p id="status" aria-live="polite"></p>
     </section>
 
-    <section class="rules">
-      <details>
-        <summary>How to play</summary>
-        <ol>
-          <li>Each side has a <b>king</b> (with a crown) and three globs. The king never moves on its own; it only moves when something hits it.</li>
-          <li>Drag from one of your globs to aim it. The arrow's angle is the direction and its length is the power. Drag an arrow's tip to adjust it; a tap with no drag clears it.</li>
-          <li>Press <b>Lock in</b>. When both sides have locked in, every glob launches on the same tick. In hot-seat, a hand-over screen keeps each plan hidden from the other player.</li>
-          <li>Any glob that drops into a pit is out and its owner's opponent scores 1, own goals included.</li>
-          <li><b>If a king falls into a pit, its side loses on the spot</b>, whoever knocked it in. Both kings on the same turn is a draw.</li>
-          <li>Otherwise, first to 3 with a lead wins.</li>
-        </ol>
-      </details>
-    </section>
+    <dialog id="rules" class="rules-dlg" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">How to play</h2>
+      <div class="rules-cols">
+        <section>
+          <h3>Every game</h3>
+          <ol>
+            <li>Drag from one of your globs to aim it. The arrow's angle is the direction and its length is the power. Drag an arrow's tip to adjust it; a tap with no drag clears it.</li>
+            <li>Press <b>Launch!</b> When both sides have launched, every glob flies on the same tick. In hot seat, a hand-over screen keeps each plan hidden from the other player.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Arena</h3>
+          <ol>
+            <li>Each side has a <b>king</b> (with a crown) and three globs. The king never moves on its own; it only moves when something hits it.</li>
+            <li>Any glob that drops into a pit is out, and its owner's opponent scores 1, own goals included.</li>
+            <li><b>If a king falls into a pit, its side loses on the spot</b>, whoever knocked it in. Both kings on the same turn is a draw.</li>
+            <li>Otherwise, first to 3 with a lead wins.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Football</h3>
+          <ol>
+            <li>Three globs a side and a ball. Knock the ball <b>all the way</b> over the line into their goal to score; own goals count for the other side.</li>
+            <li>After a goal, everyone goes back to the kick-off spots.</li>
+            <li>A glob that ends up in either goal is out until the next kick-off.</li>
+            <li>First to 3 goals wins.</li>
+          </ol>
+        </section>
+      </div>
+      <div class="setup-go"><button class="btn pri" id="rulesClose" type="button">Got it!</button></div>
+    </dialog>
 
     <dialog id="setup" aria-labelledby="setupTitle">
       <h2 id="setupTitle">Pick your Globs</h2>
