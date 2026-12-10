@@ -1,0 +1,117 @@
+// Super Savio Brothers — boot, asset loading and the main loop.
+
+import { VIEW_W, VIEW_H, STEP, START_LIVES } from './config.js';
+import { Input } from './engine/input.js';
+import { Audio } from './engine/audio.js';
+import { loadPlayers } from './engine/sprites.js';
+import { drawText } from './engine/font.js';
+import { buildTileArt } from './game/tiles.js';
+import { buildEntityArt, loadEnemySprites } from './game/entities.js';
+import { Background } from './game/background.js';
+import { PlayScene } from './game/play.js';
+import { TitleScene, StoryScene, LevelClearScene } from './game/scenes.js';
+import level1_1 from './levels/level1-1.js';
+import level1_2 from './levels/level1-2.js';
+
+const LEVELS = [level1_1, level1_2];
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// Scale the canvas to fill the window while keeping chunky pixels.
+function fit() {
+  const s = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+  const scale = s >= 2 ? Math.floor(s) : s;
+  canvas.style.width = Math.floor(VIEW_W * scale) + 'px';
+  canvas.style.height = Math.floor(VIEW_H * scale) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+
+const app = {
+  ctx,
+  input: new Input(),
+  audio: new Audio(),
+  scene: null,
+
+  showTitle() {
+    this.audio.stopLoops();
+    this.input.coop = false;
+    this.scene = new TitleScene(this);
+    if (this.audio.ctx) this.audio.playMusic('title');
+  },
+  showStory(coop) {
+    this.audio.playMusic('intro');
+    this.scene = new StoryScene(this, coop);
+  },
+  startGame(coop) {
+    this.input.coop = coop;
+    const session = { coop, score: 0, picks: 0, lives: START_LIVES, checkpoint: null };
+    this.startLevel(LEVELS[0], session);
+  },
+  startLevel(levelDef, session) {
+    this.audio.stopMusic();
+    this.audio.stopLoops();
+    this.scene = new PlayScene(this, levelDef, session);
+  },
+  showLevelClear(levelDef, session) {
+    this.audio.stopLoops();
+    this.audio.stopMusic();
+    this.scene = new LevelClearScene(this, levelDef, session);
+  },
+  isLastLevel(levelDef) {
+    return LEVELS.indexOf(levelDef) === LEVELS.length - 1;
+  },
+  afterLevel(levelDef, session) {
+    const next = LEVELS[LEVELS.indexOf(levelDef) + 1];
+    session.checkpoint = null;
+    if (next) this.startLevel(next, session);
+    else this.showTitle();
+  },
+};
+window.app = app; // handy for debugging in the browser console
+
+// Debug/testing: run the simulation forward by `seconds` immediately.
+app.advance = (seconds) => {
+  for (let t = 0; t < seconds; t += STEP) {
+    app.input.update();
+    app.scene.update(STEP);
+  }
+  app.scene.draw(ctx);
+};
+
+async function boot() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText(ctx, 'LOADING...', VIEW_W / 2, VIEW_H / 2, { color: '#ffd040', align: 'center' });
+  app.sprites = await loadPlayers();
+  app.tileArt = buildTileArt();
+  buildEntityArt();
+  await loadEnemySprites();
+  app.background = new Background();
+  app.showTitle();
+
+  let last = performance.now();
+  let acc = 0;
+  function frame(now) {
+    acc += Math.min(0.25, (now - last) / 1000);
+    last = now;
+    while (acc >= STEP) {
+      app.input.update();
+      app.scene.update(STEP);
+      acc -= STEP;
+    }
+    ctx.imageSmoothingEnabled = false;
+    app.scene.draw(ctx);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+boot().catch((e) => {
+  console.error(e);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText(ctx, 'ERROR: ' + e.message, 10, 120, { color: '#ff4040' });
+});

@@ -1,0 +1,20 @@
+{
+  "frameWidth": 60,
+  "frameHeight": 90,
+  "anchorX": 30,
+  "anchorY": 89,
+  "anims": {
+    "walk": {
+      "file": "markio-walk.png",
+      "frames": 61
+    },
+    "jump": {
+      "file": "markio-jump.png",
+      "frames": 61
+    },
+    "strike": {
+      "file": "markio-strike.png",
+      "frames": 61
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "frameWidth": 64,
+  "frameHeight": 73,
+  "anchorX": 32,
+  "anchorY": 72,
+  "anims": {
+    "walk": {
+      "file": "davos-walk.png",
+      "frames": 61
+    },
+    "jump": {
+      "file": "davos-jump.png",
+      "frames": 61
+    }
+  }
+}

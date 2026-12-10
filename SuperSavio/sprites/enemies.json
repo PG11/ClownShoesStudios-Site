@@ -1,0 +1,123 @@
+{
+  "enemies": {
+    "outlaw": {
+      "file": "enemy-outlaw.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "draw",
+        "shoot",
+        "fan",
+        "hurt",
+        "defeated"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    },
+    "redneck": {
+      "file": "enemy-redneck.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "wick",
+        "throw",
+        "explosion",
+        "laugh",
+        "hurt"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    },
+    "banjo": {
+      "file": "enemy-banjo.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "strum",
+        "notes",
+        "swing",
+        "spin",
+        "hurt"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    },
+    "brawler": {
+      "file": "enemy-brawler.png",
+      "frames": [
+        "idle",
+        "charge1",
+        "charge2",
+        "punch",
+        "throw",
+        "smash",
+        "hurt",
+        "ko"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    },
+    "dynamite": {
+      "file": "enemy-dynamite.png",
+      "frames": [
+        "idle",
+        "run1",
+        "run2",
+        "fuse",
+        "throw",
+        "tumble",
+        "boom",
+        "ko"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    },
+    "bull": {
+      "file": "enemy-bull.png",
+      "frames": [
+        "idle",
+        "gallop1",
+        "gallop2",
+        "lassospin",
+        "lassothrow",
+        "charge",
+        "buck",
+        "crash"
+      ],
+      "frameWidth": 176,
+      "frameHeight": 100,
+      "anchorX": 88,
+      "anchorY": 97
+    },
+    "cactus": {
+      "file": "enemy-cactus.png",
+      "frames": [
+        "idle",
+        "waddle1",
+        "waddle2",
+        "aim",
+        "spikeshot",
+        "spin",
+        "hurt",
+        "defeated"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69
+    }
+  }
+}
