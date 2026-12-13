@@ -53,7 +53,7 @@ export class Effects {
     }
     if (Math.random() < (charged ? 0.8 : 0.4)) {
       const a = Math.random() * Math.PI * 2;
-      const r = charged ? 22 : 16;
+      const r = (charged ? 22 : 16) * player.size;
       const cx = player.cx;
       const cy = player.y + player.h / 2;
       this.parts.push({
@@ -113,8 +113,8 @@ export class Effects {
     const k = Math.max(0, Math.min(1, (p.chargeT - show) / (full - show)));
     const cx = p.cx - camX;
     const cy = p.y + p.h / 2 - 2;
-    const rx = 16 + 8 * k;
-    const ry = 28 + 6 * k;
+    const rx = (16 + 8 * k) * p.size;
+    const ry = (28 + 6 * k) * p.size;
     if (p.throwsCheese) return this.drawCheeseAura(ctx, p, cx, cy, rx, ry, k, behind);
     if (behind) {
       const pulse = 0.5 + 0.5 * Math.sin(p.chargeT * (p.charged ? 30 : 14));
@@ -137,6 +137,22 @@ export class Effects {
         cx + Math.cos(a2) * rx, cy + Math.sin(a2) * ry,
         4, 6, p.charged
       );
+    }
+  }
+
+  // High Voltage: a steady golden glow with sparks, fading as it runs out.
+  drawVolt(ctx, p, camX) {
+    const cx = p.cx - camX, cy = p.y + p.h / 2, k = Math.min(1, p.voltT / 2);
+    const rx = 19 * p.size, ry = 32 * p.size;
+    ctx.globalAlpha = 0.45 * k;
+    ctx.fillStyle = '#ffd030';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx + Math.sin(p.voltT * 6) * 2, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 1 + Math.round(2 * k); i++) {
+      const a = Math.random() * Math.PI * 2, b = a + 0.9;
+      this.drawZigzag(ctx, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, cx + Math.cos(b) * rx, cy + Math.sin(b) * ry, 4, 5, true);
     }
   }
 

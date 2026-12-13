@@ -246,6 +246,16 @@ export class Audio {
         this._tone('sawtooth', 110, 70, 0.5, 0.35);
         this._tone('sawtooth', 112, 68, 0.5, 0.25);
         break;
+      case 'clank':
+        this._noise(0.15, 0.3, 0, 3000, this.sfxBus, 'bandpass');
+        this._tone('square', 180, 120, 0.15, 0.12);
+        this._tone('square', 270, 180, 0.12, 0.08, 0.06);
+        break;
+      case 'scratch':
+        this._noise(0.12, 0.3, 0, 2200, this.sfxBus, 'bandpass');
+        this._tone('sawtooth', 300, 900, 0.08, 0.08);
+        this._tone('sawtooth', 900, 250, 0.1, 0.08, 0.09);
+        break;
       case 'lasso':
         this._noise(0.35, 0.2, 0, 2500, this.sfxBus, 'bandpass');
         this._tone('triangle', 300, 700, 0.3, 0.1);
@@ -291,6 +301,28 @@ export class Audio {
         break;
       case 'checkpoint':
         [64, 67, 71, 76].forEach((n, i) => this._tone('square', midi(n), midi(n), 0.1, 0.1, i * 0.07));
+        break;
+      case 'powerup':
+        [60, 64, 67, 72, 76, 79].forEach((n, i) => this._tone('sawtooth', midi(n), midi(n), 0.08, 0.1, i * 0.05));
+        this._powerChord(110, 0.5, 0.14, 0.3);
+        break;
+      case 'airjump':
+        this._tone('square', 420, 980, 0.12, 0.09);
+        this._noise(0.1, 0.1, 0, 5000, this.sfxBus, 'highpass');
+        break;
+      case 'drum':
+        this._tone('sine', 190, 50, 0.3, 0.5);
+        this._noise(0.1, 0.25, 0, 1500);
+        break;
+      case 'steam':
+        this._noise(0.6, 0.13, 0, 3500, this.sfxBus, 'highpass');
+        break;
+      case 'crumble':
+        this._noise(0.35, 0.22, 0, 700);
+        break;
+      case 'door':
+        this._tone('triangle', 160, 320, 0.25, 0.2);
+        this._powerChord(82, 0.6, 0.14, 0.15);
         break;
       case 'oneup':
         [76, 79, 88, 84, 86, 91].forEach((n, i) => this._tone('square', midi(n), midi(n), 0.09, 0.1, i * 0.08));
@@ -460,6 +492,77 @@ const SONGS = {
       kick: 'x---x---x---x-x-',
       snare: '----x-------x---',
       hat: 'x-x-x-x-x-x-x-x-',
+    };
+  })(),
+  // --- World 2 and 3 placeholder tunes (original). Drop recorded tracks into
+  // MUSIC_FILES to replace them.
+  // Helper: steps -> array of length n, with notes at the given step indexes.
+  // "Blue Note Boulevard": swung walking bass through ii-V-I-VI, sax-ish lead.
+  jazz: (() => {
+    const bassNotes = [38, 41, 45, 48, 43, 47, 50, 41, 36, 40, 43, 47, 45, 49, 52, 43];
+    const bass = Array(64).fill(null);
+    bassNotes.forEach((n, i) => (bass[i * 4] = n));
+    const lead = Array(64).fill(null);
+    [[0, 69], [3, 72], [6, 74], [10, 72], [14, 69], [16, 71], [19, 74], [22, 77], [26, 74], [32, 72], [35, 76], [38, 79], [42, 76], [48, 73], [51, 76], [54, 79], [58, 81]].forEach(([i, n]) => (lead[i] = n));
+    return {
+      bpm: 144,
+      length: 64,
+      guitar: [],
+      bass,
+      lead,
+      kick: 'x---------------',
+      snare: '----------x-----',
+      hat: 'x--x-xx--x-xx--x', // swung ride
+    };
+  })(),
+  // "Clockwork Showdown": fast minor bass ostinato for the piano robot.
+  jazzboss: (() => {
+    const bar = [38, null, 38, 50, null, 38, 48, null, 38, null, 46, null, 45, 44, 43, 42];
+    const bass = [...bar, ...bar, ...bar.map((n) => (n ? n + 5 : n)), ...bar.map((n) => (n ? n + 7 : n))];
+    const lead = Array(64).fill(null);
+    [[0, 74], [2, 77], [4, 81], [6, 80], [8, 77], [16, 74], [18, 77], [20, 81], [22, 84], [24, 82], [32, 79], [34, 82], [36, 86], [40, 84], [48, 81], [50, 84], [52, 88], [56, 86]].forEach(([i, n]) => (lead[i] = n));
+    return {
+      bpm: 168,
+      length: 64,
+      guitar: [],
+      bass,
+      lead,
+      kick: 'x---x---x---x---',
+      snare: '----x-------x-xx',
+      hat: 'x-xxx-xxx-xxx-xx',
+    };
+  })(),
+  // "Block Party": a boom-bap beat with a sub bass and a little synth hook.
+  rap: (() => {
+    const bass = Array(64).fill(null);
+    [[0, 33], [6, 33], [8, 36], [14, 31], [16, 33], [22, 33], [24, 38], [30, 36], [32, 33], [38, 33], [40, 36], [46, 31], [48, 29], [54, 31], [56, 33], [62, 36]].forEach(([i, n]) => (bass[i] = n));
+    const lead = Array(64).fill(null);
+    [[0, 69], [3, 72], [6, 69], [8, 67], [32, 69], [35, 72], [38, 74], [40, 72], [44, 69]].forEach(([i, n]) => (lead[i] = n));
+    return {
+      bpm: 92,
+      length: 64,
+      guitar: [],
+      bass,
+      lead,
+      kick: 'x-----x-x-----x-',
+      snare: '----x-------x---',
+      hat: 'x-x-x-x-x-x-x-xx',
+    };
+  })(),
+  // "Spindeck Showdown": heavier beat with power-chord stabs for the DJ.
+  rapboss: (() => {
+    const g = Array(64).fill(null);
+    [[0, 45], [3, 45], [6, 48], [16, 43], [19, 43], [22, 46], [32, 45], [35, 45], [38, 48], [48, 41], [51, 43], [54, 44]].forEach(([i, n]) => (g[i] = n));
+    const bass = g.map((n) => (n ? n - 12 : null));
+    return {
+      bpm: 100,
+      length: 64,
+      guitar: g,
+      bass,
+      lead: [],
+      kick: 'x-x---x-x-x---x-',
+      snare: '----x-------x--x',
+      hat: 'xxxxxxxxxxxxxxxx',
     };
   })(),
   title: (() => {

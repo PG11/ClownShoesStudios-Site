@@ -1,8 +1,9 @@
 {
-  "frameWidth": 60,
-  "frameHeight": 90,
-  "anchorX": 30,
-  "anchorY": 89,
+  "size": 0.85,
+  "frameWidth": 51,
+  "frameHeight": 77,
+  "anchorX": 26,
+  "anchorY": 76,
   "anims": {
     "walk": {
       "file": "markio-walk.png",

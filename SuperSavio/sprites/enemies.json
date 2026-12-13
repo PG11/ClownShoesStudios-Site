@@ -10,12 +10,48 @@
         "shoot",
         "fan",
         "hurt",
-        "defeated"
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11",
+        "walk_12",
+        "walk_13",
+        "walk_14",
+        "walk_15",
+        "walk_16",
+        "walk_17",
+        "walk_18",
+        "walk_19",
+        "walk_20",
+        "walk_21",
+        "walk_22",
+        "walk_23",
+        "walk_24",
+        "walk_25",
+        "walk_26",
+        "walk_27",
+        "walk_28",
+        "walk_29"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 30,
+          "fps": 12
+        }
+      }
     },
     "redneck": {
       "file": "enemy-redneck.png",
@@ -27,12 +63,30 @@
         "throw",
         "explosion",
         "laugh",
-        "hurt"
+        "hurt",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 14.2
+        }
+      }
     },
     "banjo": {
       "file": "enemy-banjo.png",
@@ -44,12 +98,30 @@
         "notes",
         "swing",
         "spin",
-        "hurt"
+        "hurt",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 13.5
+        }
+      }
     },
     "brawler": {
       "file": "enemy-brawler.png",
@@ -61,12 +133,47 @@
         "throw",
         "smash",
         "hurt",
-        "ko"
+        "ko",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11",
+        "run_0",
+        "run_1",
+        "run_2",
+        "run_3",
+        "run_4",
+        "run_5",
+        "run_6",
+        "run_7",
+        "run_8",
+        "run_9",
+        "run_10",
+        "run_11"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 15.5
+        },
+        "run": {
+          "count": 12,
+          "stride": 34.3,
+          "maxLoops": 5
+        }
+      }
     },
     "dynamite": {
       "file": "enemy-dynamite.png",
@@ -78,12 +185,30 @@
         "throw",
         "tumble",
         "boom",
-        "ko"
+        "ko",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 14.8
+        }
+      }
     },
     "bull": {
       "file": "enemy-bull.png",
@@ -95,12 +220,31 @@
         "lassothrow",
         "charge",
         "buck",
-        "crash"
+        "crash",
+        "run_0",
+        "run_1",
+        "run_2",
+        "run_3",
+        "run_4",
+        "run_5",
+        "run_6",
+        "run_7",
+        "run_8",
+        "run_9",
+        "run_10",
+        "run_11"
       ],
-      "frameWidth": 176,
+      "frameWidth": 220,
       "frameHeight": 100,
-      "anchorX": 88,
-      "anchorY": 97
+      "anchorX": 110,
+      "anchorY": 97,
+      "anims": {
+        "run": {
+          "count": 12,
+          "stride": 26,
+          "maxLoops": 3
+        }
+      }
     },
     "cactus": {
       "file": "enemy-cactus.png",
@@ -112,12 +256,451 @@
         "spikeshot",
         "spin",
         "hurt",
-        "defeated"
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
       ],
       "frameWidth": 112,
       "frameHeight": 72,
       "anchorX": 56,
-      "anchorY": 69
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 10.3
+        }
+      }
+    },
+    "sax": {
+      "file": "enemy-sax.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "play",
+        "notes",
+        "blast",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 15.4
+        }
+      }
+    },
+    "trumpet": {
+      "file": "enemy-trumpet.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "raise",
+        "rings",
+        "fire",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 18.3
+        }
+      }
+    },
+    "bass": {
+      "file": "enemy-bass.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "lift",
+        "thrust",
+        "smash",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 18.7
+        }
+      }
+    },
+    "drummer": {
+      "file": "enemy-drummer.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "drum",
+        "cymbal",
+        "frenzy",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 16.9
+        }
+      }
+    },
+    "crooner": {
+      "file": "enemy-crooner.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "lean",
+        "sing",
+        "whip",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 15.4
+        }
+      }
+    },
+    "pianobot": {
+      "file": "enemy-pianobot.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "flex",
+        "pound",
+        "keys",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 200,
+      "frameHeight": 100,
+      "anchorX": 100,
+      "anchorY": 97,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 19.9
+        }
+      }
+    },
+    "boombox": {
+      "file": "enemy-boombox.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "aim",
+        "blast",
+        "swing",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 18.3
+        }
+      }
+    },
+    "mc": {
+      "file": "enemy-mc.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "hype",
+        "shout",
+        "slam",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 18.3
+        }
+      }
+    },
+    "dj": {
+      "file": "enemy-dj.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "hold",
+        "scratch",
+        "throw",
+        "spin",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 200,
+      "frameHeight": 100,
+      "anchorX": 100,
+      "anchorY": 97,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 28.5
+        }
+      }
+    },
+    "breaker": {
+      "file": "enemy-breaker.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "handstand",
+        "headspin",
+        "kick",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 18.3
+        }
+      }
+    },
+    "beatboxer": {
+      "file": "enemy-beatboxer.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "crouch",
+        "beat",
+        "quake",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 17.3
+        }
+      }
+    },
+    "tagger": {
+      "file": "enemy-tagger.png",
+      "frames": [
+        "idle",
+        "walk1",
+        "walk2",
+        "spray",
+        "cloud",
+        "tag",
+        "hurt",
+        "defeated",
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5",
+        "walk_6",
+        "walk_7",
+        "walk_8",
+        "walk_9",
+        "walk_10",
+        "walk_11"
+      ],
+      "frameWidth": 112,
+      "frameHeight": 72,
+      "anchorX": 56,
+      "anchorY": 69,
+      "anims": {
+        "walk": {
+          "count": 12,
+          "stride": 17.3
+        }
+      }
     }
-  }
+  },
+  "size": 0.7225
 }

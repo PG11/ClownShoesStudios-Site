@@ -105,11 +105,12 @@ export async function loadCharacter(name, recolor = null, animSet = name) {
   }
   return {
     name,
+    size: manifest.size || 1,
     anchorX: manifest.anchorX,
     anchorY: manifest.anchorY,
     frameWidth: fw,
     frameHeight: fh,
-    offsetX: set.offsetX,
+    offsetX: Math.round(set.offsetX * (manifest.size || 1)),
     anims,
     whiteFrame(canvas) {
       if (!canvas._white) canvas._white = tintCanvas(canvas, '#fff');

@@ -6,6 +6,7 @@ export const TILE = 16;
 export const STEP = 1 / 60; // fixed simulation step (seconds)
 
 export const PLAYER = {
+  // hitbox at full size (HERO_SIZE in tools/build-sprites.js scales it)
   width: 18,
   height: 44,
   accel: 1100, // px/s² when pressing a direction
@@ -15,6 +16,7 @@ export const PLAYER = {
   gravity: 1400,
   jumpGravity: 1000, // lighter gravity while rising with jump held
   jumpSpeed: 430,
+  airJumpSpeed: 400, // the second jump, with the boots
   maxFall: 560,
   coyoteTime: 0.1, // can still jump this long after walking off a ledge
   jumpBuffer: 0.12, // jump pressed slightly before landing still counts

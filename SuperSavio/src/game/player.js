@@ -1,6 +1,7 @@
 // Markio (and Davos): movement, jumping, attacks, damage, animation.
 
 import { PLAYER as P, TILE } from '../config.js';
+import { TILE_TYPES } from './tiles.js';
 
 export class Player {
   constructor(game, index, sprites, x, y) {
@@ -9,8 +10,9 @@ export class Player {
     this.sprites = sprites;
     // Davos throws cheese (Markio fires lightning)
     this.throwsCheese = index === 1 && !sprites.placeholder;
-    this.w = P.width;
-    this.h = P.height;
+    this.size = sprites.size;
+    this.w = Math.round(P.width * this.size);
+    this.h = Math.round(P.height * this.size);
     this.reset(x, y);
   }
 
@@ -37,6 +39,10 @@ export class Player {
     this.animT = 0;
     this.dropT = 0;
     this.dropThrough = false;
+    this.ride = null; // the moving platform he's standing on
+    this.airJumped = false;
+    this.flung = false; // on the way up from a drum
+    this.voltT = 0; // High Voltage time left
   }
 
   get cx() {
@@ -73,6 +79,7 @@ export class Player {
     this.coyote -= dt;
     this.jumpBuf -= dt;
     this.landT -= dt;
+    if (this.voltT > 0) this.voltT -= dt;
     if (this.dropT > 0) {
       this.dropT -= dt;
       this.dropThrough = this.dropT > 0;
@@ -125,19 +132,22 @@ export class Player {
     if (input.right) dir += 1;
     if (rooted) dir = 0;
     if (dir !== 0 && this.blastT < 0) this.facing = dir;
-    const accel = this.onGround ? P.accel : P.airAccel;
+    const under = this.onGround ? this.groundTile() : null;
+    const grip = under && under.slick ? 0.22 : 1;
+    const accel = (this.onGround ? P.accel : P.airAccel) * (grip < 1 ? 0.5 : 1);
     if (dir !== 0) {
       this.vx += dir * accel * dt;
-      if (Math.sign(this.vx) !== dir) this.vx += dir * P.friction * dt; // quick turnaround
+      if (Math.sign(this.vx) !== dir) this.vx += dir * P.friction * grip * dt; // quick turnaround
       this.vx = Math.max(-P.maxSpeed, Math.min(P.maxSpeed, this.vx));
     } else if (this.onGround) {
-      const dec = P.friction * dt;
+      const dec = P.friction * grip * dt;
       this.vx = Math.abs(this.vx) <= dec ? 0 : this.vx - Math.sign(this.vx) * dec;
     }
 
     // --- jumping
+    if (under && under.belt) lvl.nudge(this, under.belt * 50 * dt);
     if (input.jumpPressed) this.jumpBuf = P.jumpBuffer;
-    if (this.jumpBuf > 0 && input.down && this.onGround && this.standingOnPlank()) {
+    if (this.jumpBuf > 0 && input.down && this.onGround && (this.ride || this.standingOnPlank())) {
       this.dropT = 0.25;
       this.dropThrough = true;
       this.jumpBuf = 0;
@@ -148,15 +158,28 @@ export class Player {
       this.coyote = 0;
       this.jumpBuf = 0;
       this.game.audio.play('jump');
+    } else if (input.jumpPressed && this.game.session.boots && !this.airJumped && !this.onGround) {
+      // double jump
+      this.vy = -P.airJumpSpeed;
+      this.airJumped = true;
+      this.jumpBuf = 0;
+      this.animT = 0;
+      this.game.audio.play('airjump');
+      this.game.effects.sparks(this.cx, this.y + this.h, 8, '#ff6040');
+      this.game.effects.dust(this.cx, this.y + this.h);
     }
-    const g = this.vy < 0 && input.jump ? P.jumpGravity : P.gravity;
+    if (this.vy >= 0) this.flung = false;
+    const g = this.vy < 0 && (input.jump || this.flung) ? P.jumpGravity : P.gravity;
     this.vy = Math.min(this.vy + g * dt, P.maxFall);
 
     // --- move & collide
     const wasGround = this.onGround;
-    const res = lvl.move(this, dt);
+    const res = this.moveAndRide(dt);
     this.onGround = res.landed;
-    if (this.onGround) this.coyote = P.coyoteTime;
+    if (this.onGround) {
+      this.coyote = P.coyoteTime;
+      this.airJumped = false;
+    }
     if (this.onGround && !wasGround) {
       this.landT = 0.13;
       this.game.effects.dust(this.cx, this.y + this.h);
@@ -179,6 +202,43 @@ export class Player {
     if (this.y > lvl.height + 20) this.die();
 
     this.pickAnim(charging);
+  }
+
+  // Tile collision, then landing on moving platforms.
+  moveAndRide(dt) {
+    const prevBottom = this.y + this.h;
+    const was = this.ride;
+    const res = this.game.level.move(this, dt);
+    this.ride = null;
+    if (this.vy < 0 || res.landed || this.dropThrough) return res;
+    for (const pl of this.game.gadgets.platforms) {
+      if (!pl.active || this.x + this.w <= pl.x + 1 || this.x >= pl.x + pl.w - 1) continue;
+      if (prevBottom > pl.y - Math.min(0, pl.dy) + 2 || this.y + this.h < pl.y) continue;
+      this.y = pl.y - this.h;
+      this.vy = 0;
+      this.ride = pl;
+      res.landed = true;
+      if (was !== pl) pl.steppedOn();
+      break;
+    }
+    return res;
+  }
+
+  // What kind of tile he's standing on.
+  groundTile() {
+    if (this.ride) return null;
+    return TILE_TYPES[this.game.level.tile(Math.floor(this.cx / TILE), Math.floor((this.y + this.h + 1) / TILE))] || null;
+  }
+
+  // Thrown upwards (drums).
+  launch(speed) {
+    this.vy = -speed;
+    this.flung = true; // full height whether or not jump is held
+    this.onGround = false;
+    this.ride = null;
+    this.coyote = 0;
+    this.jumpBuf = 0;
+    this.airJumped = false;
   }
 
   standingOnPlank() {
@@ -216,11 +276,12 @@ export class Player {
   bounce(held) {
     this.vy = -(held ? P.stompBounceHeld : P.stompBounce);
     this.onGround = false;
+    this.airJumped = false;
     this.coyote = 0;
   }
 
   hurt(fromX) {
-    if (this.invuln > 0 || this.state !== 'normal') return;
+    if (this.invuln > 0 || this.voltT > 0 || this.state !== 'normal') return;
     this.hp -= 1;
     this.game.hud.flashHp(this.index);
     if (this.hp <= 0) return this.die();
@@ -235,6 +296,8 @@ export class Player {
   die() {
     if (this.state === 'dead') return;
     this.state = 'dead';
+    this.ride = null;
+    this.voltT = 0;
     this.stateT = 0;
     this.hp = 0;
     this.vy = -430;
@@ -288,13 +351,15 @@ export class Player {
     const dx = footX - this.sprites.anchorX;
     const dy = footY - this.sprites.anchorY;
     ctx.save();
+    const mid = Math.round(26 * this.size);
     if (this.state === 'dead') {
       // spin a little as he falls
-      ctx.translate(footX, footY - 26);
+      ctx.translate(footX, footY - mid);
       ctx.rotate(Math.min(this.stateT, 0.45) * 3.5 * -this.facing);
-      ctx.drawImage(frame, -this.sprites.anchorX, -this.sprites.anchorY + 26);
+      ctx.drawImage(frame, -this.sprites.anchorX, -this.sprites.anchorY + mid);
     } else {
       const charging = this.chargeT >= P.chargeShowTime;
+      if (this.voltT > 0) this.game.effects.drawVolt(ctx, this, camX);
       if (charging) this.game.effects.drawChargeAura(ctx, this, camX, true);
       ctx.drawImage(frame, dx, dy);
       if (this.charged && Math.floor(this.chargeT * 16) % 2 === 0) {

@@ -48,7 +48,7 @@ export class TitleScene {
   }
   draw(ctx) {
     const app = this.app;
-    app.background.draw(ctx, this.t * 30, this.t);
+    app.background('country').draw(ctx, this.t * 30, this.t);
     // ground strip
     for (let x = 0; x < 480; x += 16) {
       ctx.drawImage(app.tileArt.grass[(x / 16) % 3], x, 224);
@@ -138,8 +138,8 @@ export class StoryScene {
         const x = 90 + i * 150;
         const img = ARTEFACTS[k];
         const bob = Math.round(Math.sin(this.t * 3 + i) * 3);
-        ctx.drawImage(img, x - img.width, 130 + bob, img.width * 2, img.height * 2);
-        drawText(ctx, name, x, 175, { color: '#ffd040', align: 'center' });
+        ctx.drawImage(img, x - img.width, 144 - img.height + bob, img.width * 2, img.height * 2);
+        drawText(ctx, name, x, 202, { color: '#ffd040', align: 'center' });
       });
     }
     if (page.hero) {
@@ -182,12 +182,12 @@ export class LevelClearScene {
     if (art) {
       const img = ARTEFACTS[art];
       const bob = Math.round(Math.sin(this.t * 3) * 2);
-      ctx.drawImage(img, 40, 120 + bob, img.width * 3, img.height * 3);
-      ctx.drawImage(img, 440 - img.width * 3, 120 + bob, img.width * 3, img.height * 3);
-      drawText(ctx, ARTEFACT_NAMES[art] + ' IS BACK WHERE IT BELONGS!', 240, 184, { color: '#ffd040', align: 'center' });
+      for (const x of [76, 404]) ctx.drawImage(img, x - img.width, 130 - img.height + bob, img.width * 2, img.height * 2);
+      drawText(ctx, ARTEFACT_NAMES[art] + ' IS BACK WHERE IT BELONGS!', 240, 188, { color: '#ffd040', align: 'center' });
     }
     if (this.app.isLastLevel(this.levelDef)) {
-      drawText(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 204, { color: '#80e0ff', align: 'center' });
+      drawText(ctx, 'ALL THREE ARTEFACTS RECOVERED! ROCK IS SAVED!', 240, 204, { color: '#80e0ff', align: 'center' });
+      drawText(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 218, { color: '#80e0ff', align: 'center' });
     }
     if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'PRESS ENTER', 240, 240, { color: '#fff', align: 'center' });
   }

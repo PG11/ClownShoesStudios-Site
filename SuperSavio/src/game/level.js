@@ -18,21 +18,51 @@ const ENTITY_CHARS = {
   r: 'redneck',
   t: 'tumbleweed',
   B: 'boss',
+  // World 2 (jazz)
+  S: 'sax',
+  T: 'trumpet',
+  Q: 'bass',
+  D: 'drummer',
+  V: 'crooner',
+  // World 3 (rap)
+  X: 'boombox',
+  M: 'mc',
+  K: 'breaker',
+  Y: 'beatboxer',
+  G: 'tagger',
+  // city decor
+  l: 'lamppost',
+  h: 'hydrant',
   C: 'checkpoint',
   F: 'flag',
   f: 'fence',
   c: 'cactusDecor',
   s: 'sign',
+  // power-ups floating in the open (inside blocks they're the digits 1-4)
+  L: 'life',
+  N: 'boots',
+  I: 'health',
+  O: 'volt',
+  // gadgets that just need a spot on the ground
+  j: 'drum',
+  u: 'vent',
 };
+const GADGET_CHARS = new Set(['drum', 'vent']);
 
+// A chunk is a list of rows, or { rows, things } if it has moving parts (see
+// gadgets.js). Rows can stop short: the rest is sky. The main level comes
+// first, then any bonus rooms (def.rooms), each walled off from the last.
 export function parseLevel(def) {
   const grid = [];
   for (let r = 0; r < ROWS; r++) grid.push([]);
   const spawns = [];
+  const things = [];
+  const zones = [];
   let col0 = 0;
-  for (const chunk of def.chunks) {
+  const addChunk = (chunk) => {
     // Chunks list rows from the top down to the ground row (row 14). Pad the top.
-    const rows = [...chunk];
+    const rows = [...(chunk.rows || chunk)];
+    for (const t of chunk.things || []) things.push({ ...t, col: col0 + t.x });
     while (rows.length < GROUND_ROW + 1) rows.unshift('');
     if (rows.length > GROUND_ROW + 1) throw new Error(`Chunk has too many rows (${rows.length})`);
     const width = Math.max(...rows.map((r) => r.length));
@@ -40,7 +70,10 @@ export function parseLevel(def) {
       for (let c = 0; c < width; c++) {
         const ch = rows[r][c] || '.';
         const ent = ENTITY_CHARS[ch];
-        if (ent) {
+        if (GADGET_CHARS.has(ent)) {
+          things.push({ t: ent, col: col0 + c, y: r, phase: (c * 0.29) % 1 });
+          grid[r][col0 + c] = '.';
+        } else if (ent) {
           spawns.push({ type: ent, col: col0 + c, row: r });
           grid[r][col0 + c] = '.';
         } else {
@@ -55,18 +88,34 @@ export function parseLevel(def) {
       for (let r = GROUND_ROW + 1; r < ROWS; r++) grid[r][col0 + c] = fill;
     }
     col0 += width;
+  };
+  const addZone = (name, chunks, bg) => {
+    const left = col0 * TILE;
+    chunks.forEach(addChunk);
+    zones.push({ name, left, right: col0 * TILE, bg });
+  };
+  const addWall = () => {
+    for (let r = 0; r < ROWS; r++) grid[r][col0] = '#';
+    col0++;
+  };
+  addZone('main', def.chunks, def.background || def.theme || 'country');
+  for (const [name, chunks] of Object.entries(def.rooms || {})) {
+    addWall();
+    addZone(name, chunks, 'backstage');
   }
-  return new Level(def, grid, spawns, col0);
+  return new Level(def, grid, spawns, col0, things, zones);
 }
 
 export class Level {
-  constructor(def, grid, spawns, cols) {
+  constructor(def, grid, spawns, cols, things, zones) {
+    this.things = things;
+    this.zones = zones;
     this.def = def;
     this.grid = grid;
     this.spawns = spawns;
     this.cols = cols;
     this.rows = ROWS;
-    this.width = cols * TILE;
+    this.width = zones[0].right; // the main level, without the bonus rooms
     this.height = ROWS * TILE;
     this.bumps = []; // blocks currently bouncing after being hit
   }
@@ -90,6 +139,16 @@ export class Level {
   oneWayAt(tx, ty) {
     const t = TILE_TYPES[this.tile(tx, ty)];
     return !!(t && t.oneWay);
+  }
+
+  // Push a body sideways (wind, belts, platforms), stopping at walls.
+  nudge(b, dx) {
+    const { vx, vy } = b;
+    b.vx = dx;
+    b.vy = 0;
+    this.move(b, 1);
+    b.vx = vx;
+    b.vy = vy;
   }
 
   // Is there something to stand on just below this point? (for enemy edge checks)
@@ -200,8 +259,11 @@ export class Level {
           const covered = above === '#' || above === 'H';
           const v = (tx * 7 + ty * 3) % 3;
           img = covered ? art.dirt[v] : art.grass[v];
-        } else if (ch === '?') {
+        } else if (ch === '?' || (ch >= '1' && ch <= '5')) {
           img = art['?'][ampFrame];
+        } else if (ch === '<' || ch === '>') {
+          const f = Math.floor(time * 10) % 8;
+          img = art.belt[ch === '>' ? f : 7 - f];
         } else {
           img = art[ch];
         }

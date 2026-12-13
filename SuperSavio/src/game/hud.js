@@ -2,6 +2,7 @@
 
 import { drawText } from '../engine/font.js';
 import { artToCanvas } from '../engine/pixelart.js';
+import { itemIcon, VOLT_TIME } from './gadgets.js';
 
 const BOLT = artToCanvas(
   ['..kkk', '.kyyk', 'kyyk.', 'kyyyk', '.kyyk', '.kyk.', 'kyk..', 'kk...'],
@@ -39,6 +40,16 @@ export class Hud {
 
     ctx.drawImage(PICK, 150, 5);
     drawText(ctx, 'x' + String(s.picks).padStart(2, '0'), 160, 6, { color: '#ffd040', shadow: true });
+
+    // power-ups
+    if (s.boots) ctx.drawImage(itemIcon('boots'), 188, 4);
+    g.players.forEach((p, i) => {
+      if (p.voltT <= 0) return;
+      ctx.fillStyle = '#402000';
+      ctx.fillRect(352, 5 + i * 8, 42, 5);
+      ctx.fillStyle = '#ffd020';
+      ctx.fillRect(353, 6 + i * 8, Math.round((40 * p.voltT) / VOLT_TIME), 3);
+    });
 
     drawText(ctx, 'WORLD', 230, 3, { color: '#ffd040', shadow: true, align: 'center' });
     drawText(ctx, g.levelDef.id, 230, 12, { color: '#fff', shadow: true, align: 'center' });

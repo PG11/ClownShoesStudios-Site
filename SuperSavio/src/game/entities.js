@@ -116,13 +116,17 @@ export { overlap };
 // Enemy sprites from the Country Enemies sheet (made by npm run sprites)
 // ---------------------------------------------------------------------------
 let ENEMY_SPR = null;
+let enemySize = 1;
+// A hitbox size or shot position measured on a full-size enemy -> game pixels.
+export const sized = (px) => Math.round(px * enemySize);
 export async function loadEnemySprites() {
   const manifest = await (await fetch('sprites/enemies.json')).json();
   ENEMY_SPR = {};
+  enemySize = manifest.size || 1;
   for (const [name, info] of Object.entries(manifest.enemies)) {
     const img = await loadImage(`sprites/${info.file}`);
     const { frameWidth: fw, frameHeight: fh } = info;
-    const poses = { anchorX: info.anchorX, anchorY: info.anchorY };
+    const poses = { anchorX: info.anchorX, anchorY: info.anchorY, anims: info.anims || {} };
     info.frames.forEach((pose, i) => {
       const [c, ctx] = makeCanvas(fw, fh);
       ctx.drawImage(img, i * fw, 0, fw, fh, 0, 0, fw, fh);
@@ -249,6 +253,26 @@ export class Enemy {
     this.game.addScore(SCORE.zap, this.cx, this.y, player);
   }
 
+  // The current frame of a smooth animation, or null if this enemy doesn't
+  // have it. Puppet walks (tools/puppet-walk.js) have a `stride`: they step by
+  // distance covered, so the feet stay put on the ground. Others
+  // (tools/enemy-anims.js) run on time.
+  animPose(name, t, speed = 1) {
+    const a = ENEMY_SPR[this.kind].anims[name];
+    if (a && a.stride) {
+      const dt = Math.max(0, t - (this.stepT ?? t));
+      let loops = Math.abs(this.x - (this.stepX ?? this.x)) / a.stride;
+      // only the steps just taken: not time spent standing, or being moved
+      if (dt > 0.1) loops = 0;
+      loops = Math.min(loops, dt * (a.maxLoops || 4));
+      this.steps = ((this.steps || 0) + loops) % 1;
+      this.stepT = t;
+      this.stepX = this.x;
+      return name + '_' + (Math.floor(this.steps * a.count) % a.count);
+    }
+    return a ? name + '_' + (Math.floor(t * a.fps * speed) % a.count) : null;
+  }
+
   // Draw a pose from the enemy sheet with the feet at the bottom-centre of the hitbox.
   drawPose(ctx, camX) {
     const set = ENEMY_SPR[this.kind];
@@ -280,7 +304,7 @@ export class Enemy {
 // stops, quick-draws and fires a slow bullet. Stomp him or shoot him.
 export class Outlaw extends Enemy {
   constructor(game, x, y) {
-    super(game, x, y, 18, 38);
+    super(game, x, y, sized(18), sized(38));
     this.kind = 'outlaw';
     this.downPose = 'defeated';
     this.state = 'walk';
@@ -292,14 +316,14 @@ export class Outlaw extends Enemy {
     this.cooldown -= dt;
     if (this.state === 'walk') {
       this.walk(dt, 30);
-      this.pose = Math.floor(this.t * 5) % 2 ? 'walk1' : 'walk2';
+      this.pose = this.animPose('walk', this.t) || (Math.floor(this.t * 5) % 2 ? 'walk1' : 'walk2');
       if (this.cooldown <= 0 && this.playerAhead(200)) this.setState('draw');
     } else if (this.state === 'draw') {
       this.stand(dt);
       this.pose = 'draw';
       if (this.stateT > 0.5) {
         this.setState('shoot');
-        this.game.spawn(new Bullet(this.game, this.cx + this.facing * 22, this.y + 15, this.facing));
+        this.game.spawn(new Bullet(this.game, this.cx + this.facing * sized(22), this.y + sized(15), this.facing));
         this.game.audio.play('gunshot');
       }
     } else if (this.state === 'shoot') {
@@ -320,24 +344,31 @@ export class Outlaw extends Enemy {
 // BANJO PICKER ('b'): stays put, faces you and lobs music notes.
 export class BanjoPicker extends Enemy {
   constructor(game, x, y) {
-    super(game, x, y, 18, 38);
+    super(game, x, y, sized(18), sized(38));
     this.kind = 'banjo';
     this.throwT = 1.2;
     this.strumT = 0;
   }
   think(dt) {
-    this.stand(dt);
-    const target = this.facePlayer();
-    if (!target) return;
-    const dist = Math.abs(target.cx - this.cx);
+    const target = this.game.nearestPlayer(this.cx);
     this.throwT -= dt;
     this.strumT -= dt;
-    this.pose = this.strumT > 0 ? 'notes' : Math.floor(this.t * 3) % 2 ? 'idle' : 'strum';
+    if (this.strumT > 0) {
+      this.stand(dt);
+      this.pose = 'notes';
+    } else {
+      // strolls up and down, strumming as he goes
+      this.walk(dt, 16);
+      this.pose = this.animPose('walk', this.t) || (Math.floor(this.t * 3) % 2 ? 'idle' : 'strum');
+    }
+    if (!target) return;
+    const dist = Math.abs(target.cx - this.cx);
     if (this.throwT <= 0 && dist < 260) {
+      this.facePlayer();
       this.throwT = 2.3;
       this.strumT = 0.35;
       const vx = this.facing * Math.min(150, 60 + dist * 0.45);
-      this.game.spawn(new Note(this.game, this.cx + this.facing * 14, this.y + 14, vx, -230));
+      this.game.spawn(new Note(this.game, this.cx + this.facing * sized(14), this.y + sized(14), vx, -230));
       this.game.audio.play('throw');
     }
   }
@@ -346,23 +377,23 @@ export class BanjoPicker extends Enemy {
 // CACTUS DESPERADO ('k'): a slow waddler. Far too prickly to stomp: shoot it!
 export class CactusDesperado extends Enemy {
   constructor(game, x, y) {
-    super(game, x, y, 20, 36);
+    super(game, x, y, sized(20), sized(36));
     this.kind = 'cactus';
     this.stompable = false;
     this.hurtPose = 'hurt';
   }
   think(dt) {
     this.walk(dt, 18);
-    this.pose = Math.floor(this.t * 3) % 2 ? 'waddle1' : 'waddle2';
+    this.pose = this.animPose('walk', this.t, 0.8) || (Math.floor(this.t * 3) % 2 ? 'waddle1' : 'waddle2');
   }
 }
 
-// SALOON BRAWLER ('z'): stands with his arms folded until you get close,
-// then charges at you. He stops at walls and ledges, gets his breath back,
+// SALOON BRAWLER ('z'): strolls about; when you're near he folds his arms
+// and squares up, and when you get close he charges at you. He stops at walls and ledges, gets his breath back,
 // and goes again.
 export class SaloonBrawler extends Enemy {
   constructor(game, x, y) {
-    super(game, x, y, 20, 38);
+    super(game, x, y, sized(20), sized(38));
     this.kind = 'brawler';
     this.downPose = 'ko';
     this.state = 'idle';
@@ -371,10 +402,16 @@ export class SaloonBrawler extends Enemy {
   think(dt) {
     this.stateT += dt;
     if (this.state === 'idle') {
-      this.stand(dt);
-      this.pose = 'idle';
-      const p = this.facePlayer();
-      if (p && this.stateT > 0.8 && this.playerAhead(170, 40)) this.setState('windup');
+      const near = this.game.nearestPlayer(this.cx);
+      if (near && Math.abs(near.cx - this.cx) < 240) {
+        this.stand(dt);
+        this.pose = 'idle';
+        this.facePlayer();
+      } else {
+        this.walk(dt, 22);
+        this.pose = this.animPose('walk', this.t) || 'idle';
+      }
+      if (near && this.stateT > 0.8 && this.playerAhead(170, 40)) this.setState('windup');
     } else if (this.state === 'windup') {
       this.stand(dt);
       this.pose = 'charge1';
@@ -385,7 +422,7 @@ export class SaloonBrawler extends Enemy {
       }
     } else if (this.state === 'charge') {
       const res = this.walk(dt, 150);
-      this.pose = Math.floor(this.t * 10) % 2 ? 'charge1' : 'charge2';
+      this.pose = this.animPose('run', this.t) || (Math.floor(this.t * 10) % 2 ? 'charge1' : 'charge2');
       if (Math.random() < 0.3) this.game.effects.dust(this.cx, this.y + this.h);
       const stopped = res === 'edge' || (res && (res.hitLeft || res.hitRight));
       if (stopped) this.facing *= -1; // walk() turned him; face the way he was going
@@ -406,7 +443,7 @@ export class SaloonBrawler extends Enemy {
 // explodes where it lands, so keep moving!
 export class MoonshineRedneck extends Enemy {
   constructor(game, x, y) {
-    super(game, x, y, 20, 38);
+    super(game, x, y, sized(20), sized(38));
     this.kind = 'redneck';
     this.state = 'idle';
     this.stateT = 0;
@@ -415,11 +452,19 @@ export class MoonshineRedneck extends Enemy {
   think(dt) {
     this.stateT += dt;
     this.cooldown -= dt;
-    this.stand(dt);
-    const p = this.facePlayer();
+    let p;
     if (this.state === 'idle') {
-      this.pose = 'idle';
+      // strolls about between throws
+      p = this.game.nearestPlayer(this.cx);
+      this.walk(dt, 16);
+      this.pose = this.animPose('walk', this.t) || 'idle';
+    } else {
+      this.stand(dt);
+      p = this.facePlayer();
+    }
+    if (this.state === 'idle') {
       if (p && this.cooldown <= 0 && Math.abs(p.cx - this.cx) < 240) {
+        this.facePlayer();
         this.setState('wick');
         this.game.audio.play('fuse');
       }
@@ -430,7 +475,7 @@ export class MoonshineRedneck extends Enemy {
         const dist = p ? p.cx - this.cx : this.facing * 120;
         // time the arc to land near the player
         const flight = 0.9;
-        this.game.spawn(new Bottle(this.game, this.cx + this.facing * 10, this.y + 8, dist / flight, -330));
+        this.game.spawn(new Bottle(this.game, this.cx + this.facing * sized(10), this.y + sized(8), dist / flight, -330));
         this.game.audio.play('throw');
       }
     } else if (this.state === 'throw') {
@@ -585,8 +630,8 @@ export class Bottle {
 export class Explosion {
   constructor(game, x, groundY) {
     this.game = game;
-    this.w = 40;
-    this.h = 36;
+    this.w = sized(40);
+    this.h = sized(36);
     this.x = x - this.w / 2;
     this.y = groundY - this.h;
     this.t = 0;
@@ -633,7 +678,7 @@ export class Bolt {
     this.speed = big ? PLAYER.boltSpeed : PLAYER.shotSpeed;
     this.life = big ? 1.2 : PLAYER.shotRange;
     this.x = player.facing > 0 ? player.x + player.w - 4 : player.x - this.w + 4;
-    this.y = player.y + (big ? 6 : 17);
+    this.y = player.y + Math.round(22 * player.size) - this.h / 2 - (big ? 1 : 0); // guitar height
     this.t = 0;
     this.dead = false;
     this.id = 'bolt' + ++boltCounter;
@@ -721,10 +766,10 @@ export class Cheese {
     this.w = big ? 22 : 10;
     this.h = big ? 22 : 8;
     this.x = player.facing > 0 ? player.x + player.w - 2 : player.x - this.w + 2;
-    this.y = player.y + (big ? 8 : 14);
+    this.y = player.y + Math.round((big ? 19 : 18) * player.size) - this.h / 2;
     this.vx = this.dir * (big ? 190 : 270) + player.vx * 0.3;
-    this.vy = big ? -220 : -110;
-    this.grav = big ? 900 : 480;
+    this.vy = big ? -220 : -60; // wedges fly flat, so they don't sail over short enemies
+    this.grav = big ? 900 : 280;
     this.life = big ? 2.6 : 1.3;
     this.spin = 0;
     this.rolling = false;
@@ -928,7 +973,48 @@ export class Decor {
   }
   update() {}
   draw(ctx, camX) {
-    const img = this.kind === 'fence' ? ART.fence : this.kind === 'sign' ? ART.sign : ART.cactus;
+    if (!CITY_DECOR.lamppost) { CITY_DECOR.lamppost = makeLamppost(); CITY_DECOR.hydrant = makeHydrant(); }
+    const img = CITY_DECOR[this.kind] || (this.kind === 'fence' ? ART.fence : this.kind === 'sign' ? ART.sign : ART.cactus);
     ctx.drawImage(img, Math.round(this.x - camX), this.y - img.height);
   }
+}
+
+// City scenery for Worlds 2 and 3.
+const CITY_DECOR = { fence: null, sign: null, cactus: null };
+
+function makeLamppost() {
+  const [c, ctx] = makeCanvas(20, 72);
+  ctx.fillStyle = 'rgba(255,220,140,0.18)'; // glow
+  ctx.beginPath();
+  ctx.arc(10, 8, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1820';
+  ctx.fillRect(9, 10, 3, 60); // pole
+  ctx.fillRect(6, 66, 9, 6); // base
+  ctx.fillRect(5, 4, 11, 3); // lamp hood
+  ctx.fillStyle = '#ffe8a0';
+  ctx.fillRect(7, 7, 7, 4); // light
+  ctx.fillStyle = '#3a3848';
+  ctx.fillRect(10, 10, 1, 56);
+  return c;
+}
+
+function makeHydrant() {
+  return artToCanvas(
+    [
+      '....kkk....',
+      '...krrrk...',
+      '..krRrrrk..',
+      '.kkkkkkkkk.',
+      'kkrRrrrrrkk',
+      'kRkrRrrrkrk',
+      'kkkrRrrrkkk',
+      '..krRrrrk..',
+      '..krRrrrk..',
+      '..krRrrrk..',
+      '.kkkkkkkkk.',
+      '.kkkkkkkkk.',
+    ],
+    { k: '#200808', r: '#c02818', R: '#ff6040' }
+  );
 }

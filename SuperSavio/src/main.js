@@ -5,15 +5,22 @@ import { Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { loadPlayers } from './engine/sprites.js';
 import { drawText } from './engine/font.js';
-import { buildTileArt } from './game/tiles.js';
+import { buildTileArt, buildThemeTiles } from './game/tiles.js';
 import { buildEntityArt, loadEnemySprites } from './game/entities.js';
 import { Background } from './game/background.js';
 import { PlayScene } from './game/play.js';
 import { TitleScene, StoryScene, LevelClearScene } from './game/scenes.js';
 import level1_1 from './levels/level1-1.js';
 import level1_2 from './levels/level1-2.js';
+import level2_1 from './levels/level2-1.js';
+import level2_2 from './levels/level2-2.js';
+import level3_1 from './levels/level3-1.js';
+import level3_2 from './levels/level3-2.js';
 
-const LEVELS = [level1_1, level1_2];
+const LEVELS = [level1_1, level1_2, level2_1, level2_2, level3_1, level3_2];
+
+// For testing: ?level=2-1 starts a new game on that level.
+const START_LEVEL = LEVELS.find((l) => l.id === new URLSearchParams(location.search).get('level')) || LEVELS[0];
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -34,6 +41,12 @@ const app = {
   input: new Input(),
   audio: new Audio(),
   scene: null,
+  backgrounds: {},
+
+  // Backgrounds are drawn the first time a level needs them.
+  background(name) {
+    return (this.backgrounds[name] = this.backgrounds[name] || new Background(name));
+  },
 
   showTitle() {
     this.audio.stopLoops();
@@ -48,7 +61,7 @@ const app = {
   startGame(coop) {
     this.input.coop = coop;
     const session = { coop, score: 0, picks: 0, lives: START_LIVES, checkpoint: null };
-    this.startLevel(LEVELS[0], session);
+    this.startLevel(START_LEVEL, session);
   },
   startLevel(levelDef, session) {
     this.audio.stopMusic();
@@ -87,9 +100,9 @@ async function boot() {
   drawText(ctx, 'LOADING...', VIEW_W / 2, VIEW_H / 2, { color: '#ffd040', align: 'center' });
   app.sprites = await loadPlayers();
   app.tileArt = buildTileArt();
+  app.tileSets = { country: app.tileArt, jazz: buildThemeTiles('jazz'), rap: buildThemeTiles('rap') };
   buildEntityArt();
   await loadEnemySprites();
-  app.background = new Background();
   app.showTitle();
 
   let last = performance.now();

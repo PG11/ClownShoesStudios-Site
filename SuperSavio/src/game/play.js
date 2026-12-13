@@ -8,7 +8,11 @@ import { Hud } from './hud.js';
 import {
   Outlaw, BanjoPicker, CactusDesperado, SaloonBrawler, MoonshineRedneck, Tumbleweed, Pick, Checkpoint, FlagPole, Decor, Bolt, Cheese, overlap,
 } from './entities.js';
-import { BullRider } from './boss.js';
+import { BullRider, PianoBot, DJ } from './boss.js';
+import { Musician, MUSICIANS } from './musicians.js';
+import { Gadgets, PowerUp } from './gadgets.js';
+
+const BOSSES = { bull: BullRider, pianobot: PianoBot, dj: DJ };
 import { drawText } from '../engine/font.js';
 
 class Camera {
@@ -31,6 +35,7 @@ export class PlayScene {
     this.app = app;
     this.audio = app.audio;
     this.levelDef = levelDef;
+    this.theme = levelDef.theme || 'country';
     this.session = session;
     this.effects = new Effects();
     this.hud = new Hud(this);
@@ -48,6 +53,10 @@ export class PlayScene {
 
   build() {
     const lvl = (this.level = parseLevel(this.levelDef));
+    this.gadgets = new Gadgets(this, lvl.things);
+    this.zone = lvl.zones[0]; // the main level, or the bonus room you're in
+    this.warp = null;
+    this.jackpots = {};
     this.entities = [];
     this.pickups = [];
     this.shots = [];
@@ -63,13 +72,22 @@ export class PlayScene {
       const y = feetY - TILE; // top of the tile it stands in
       switch (s.type) {
         case 'player': start = { x, y: feetY }; break;
+        case 'life': case 'boots': case 'health': case 'volt': this.pickups.push(new PowerUp(this, s.type, x, s.row * TILE)); break;
         case 'pick': this.pickups.push(new Pick(this, x, s.row * TILE)); break;
         case 'outlaw': this.entities.push(new Outlaw(this, x, y)); break;
         case 'banjo': this.entities.push(new BanjoPicker(this, x, y)); break;
         case 'cactus': this.entities.push(new CactusDesperado(this, x, y)); break;
         case 'brawler': this.entities.push(new SaloonBrawler(this, x, y)); break;
         case 'redneck': this.entities.push(new MoonshineRedneck(this, x, y)); break;
-        case 'boss': this.boss = new BullRider(this, x, y); this.entities.push(this.boss); break;
+        case 'boss': {
+          const Boss = BOSSES[this.levelDef.boss || 'bull'];
+          this.boss = new Boss(this, x, y);
+          this.entities.push(this.boss);
+          break;
+        }
+        default:
+          if (MUSICIANS[s.type]) this.entities.push(new Musician(this, x, y, s.type));
+          break;
         case 'tumbleweed': this.entities.push(new Tumbleweed(this, x, s.row * TILE)); break;
         case 'checkpoint': {
           const cp = new Checkpoint(this, x, y);
@@ -79,7 +97,7 @@ export class PlayScene {
           break;
         }
         case 'flag': this.flag = new FlagPole(this, x, y); this.scenery.push(this.flag); break;
-        case 'fence': case 'cactusDecor': case 'sign':
+        case 'fence': case 'cactusDecor': case 'sign': case 'lamppost': case 'hydrant':
           this.scenery.unshift(new Decor(this, s.type === 'cactusDecor' ? 'cactus' : s.type, x, y));
           break;
       }
@@ -90,25 +108,30 @@ export class PlayScene {
     const count = this.session.coop ? 2 : 1;
     for (let i = 0; i < count; i++) {
       const sprites = i === 0 ? this.app.sprites.markio : this.app.sprites.davos;
-      const p = new Player(this, i, sprites, spawn.x + i * 22, spawn.y - PCONF.height);
+      const p = new Player(this, i, sprites, spawn.x + i * 22, spawn.y);
+      p.y -= p.h; // feet on the ground
       this.players.push(p);
     }
     this.camera.x = Math.max(0, Math.min(lvl.width - VIEW_W, spawn.x - 160));
 
-    // Boss levels end in a one-screen arena (the last 30 columns). Its left
-    // column is a gate that shuts once you're inside.
-    this.camLock = null;
+    // Boss levels end in an arena (the last `arenaCols` columns: one screen
+    // unless the level says otherwise). Its left column is a gate that shuts
+    // once you're inside.
     this.bossFight = false;
-    if (this.boss) this.arena = { left: lvl.width - VIEW_W, gateCol: lvl.cols - VIEW_W / TILE };
+    if (this.boss) {
+      const cols = this.levelDef.arenaCols || VIEW_W / TILE;
+      this.arena = { left: lvl.width - cols * TILE, right: lvl.width, gateCol: lvl.width / TILE - cols };
+    }
   }
 
   startBossFight() {
     const { left, gateCol } = this.arena;
     this.bossFight = true;
     this.bossBannerT = 0;
-    this.camLock = left;
+    // the camera stays in the arena
+    this.zone = { ...this.zone, left, bg: this.levelDef.arenaBackground || this.zone.bg };
     // the gate drops shut behind you
-    for (let r = 8; r <= 13; r++) this.level.set(gateCol, r, '=');
+    for (let r = 0; r <= 13; r++) this.level.set(gateCol, r, '=');
     this.effects.dust(left + 8, 14 * TILE);
     this.audio.play('quake');
     this.camera.shake(3, 0.3);
@@ -122,7 +145,7 @@ export class PlayScene {
       }
     }
     this.audio.stopMusic();
-    this.audio.playMusic('boss');
+    this.audio.playMusic(this.levelDef.bossMusic || 'boss');
     this.boss.startFight();
   }
 
@@ -176,6 +199,22 @@ export class PlayScene {
     const lvl = this.level;
     const ch = lvl.tile(tx, ty);
     lvl.bumps.push({ tx, ty, t: 0 });
+    const item = { 1: 'life', 2: 'boots', 3: 'health', 4: 'volt' }[ch];
+    if (item) {
+      lvl.set(tx, ty, 'U');
+      this.pickups.push(new PowerUp(this, item, tx * TILE, (ty - 1) * TILE, player));
+      this.addScore(SCORE.block);
+      this.audio.play('charged');
+    }
+    if (ch === '5') {
+      // jackpot: up to 8 picks, if you're quick
+      const key = tx + ',' + ty;
+      const j = (this.jackpots[key] = this.jackpots[key] || { hits: 0, from: this.time });
+      j.hits++;
+      this.pickups.push(new Pick(this, tx * TILE, (ty - 1) * TILE, true));
+      this.addPick(tx * TILE + 8, ty * TILE);
+      if (j.hits >= 8 || this.time - j.from > 5) lvl.set(tx, ty, 'U');
+    }
     if (ch === '?') {
       lvl.set(tx, ty, 'U');
       this.pickups.push(new Pick(this, tx * TILE, (ty - 1) * TILE, true));
@@ -189,6 +228,40 @@ export class PlayScene {
       const onTop = Math.abs(e.y + e.h - ty * TILE) < 3 && e.x + e.w > tx * TILE && e.x < (tx + 1) * TILE;
       if (onTop) e.zap(e.cx < player.cx ? -1 : 1, player);
     }
+  }
+
+  // Through a backstage door: fade out, move everyone, fade in.
+  enterDoor(door) {
+    if (this.warp) return;
+    this.warp = { t: 0, door, done: false };
+    this.audio.play('door');
+  }
+
+  updateWarp(dt) {
+    const w = this.warp;
+    w.t += dt;
+    if (w.t > 0.45 && !w.done) {
+      w.done = true;
+      const { door } = w;
+      let x, feet;
+      if (door.to === 'exit') {
+        this.zone = this.level.zones[0];
+        ({ x, feet } = this.wayBack);
+      } else {
+        this.wayBack = { x: door.x + 2, feet: door.y + door.h };
+        this.zone = this.level.zones.find((z) => z.name === door.to);
+        x = this.zone.left + 3 * TILE;
+        feet = 14 * TILE;
+      }
+      for (const p of this.players) {
+        if (p.state !== 'normal') continue;
+        Object.assign(p, { x: x + p.index * 6, y: feet - p.h, vx: 0, vy: 0, ride: null, chargeT: -1, charged: false });
+        p.invuln = Math.max(p.invuln, 1);
+      }
+      this.shots = [];
+      this.camera.x = this.cameraTarget();
+    }
+    if (w.t > 0.9) this.warp = null;
   }
 
   // Markio fires lightning; Davos throws cheese.
@@ -233,6 +306,7 @@ export class PlayScene {
     p.state = 'waiting';
     if (this.players.some((q) => q.state === 'dead')) return; // wait for the other's animation
     this.session.lives -= 1;
+    this.session.boots = false; // power-ups don't survive a lost life
     if (this.session.lives > 0) {
       this.app.startLevel(this.levelDef, this.session);
     } else {
@@ -296,9 +370,27 @@ export class PlayScene {
       return;
     }
 
+    if (this.warp) {
+      this.updateWarp(dt);
+      return;
+    }
+
     this.time += dt;
     if (this.camera.shakeT > 0) this.camera.shakeT -= dt;
     this.level.update(dt);
+
+    // moving platforms carry whoever's on them
+    this.gadgets.update(dt, this.players);
+    for (const p of this.players) {
+      const r = p.ride;
+      if (!r || p.state !== 'normal') continue;
+      if (!r.active) {
+        p.ride = null;
+        continue;
+      }
+      if (r.dx) this.level.nudge(p, r.dx);
+      p.y = r.y - p.h;
+    }
 
     this.players.forEach((p, i) => {
       const prevVy = p.vy;
@@ -349,6 +441,8 @@ export class PlayScene {
           e.stomp(p);
           p.bounce(this.app.input.players[p.index].jump);
           p.y = e.y - p.h;
+        } else if (p.voltT > 0 && !e.boss) {
+          e.zap(e.cx < p.cx ? -1 : 1, p); // High Voltage: they get the shock
         } else {
           p.hurt(e.cx);
         }
@@ -423,10 +517,10 @@ export class PlayScene {
     }
   }
 
-  updateCamera(dt) {
-    const lvl = this.level;
+  // Where the camera wants to be, or null if there's no one to follow.
+  cameraTarget() {
     const live = this.players.filter((p) => p.state === 'normal' || p.state === 'flag' || p.state === 'victory');
-    if (!live.length) return;
+    if (!live.length) return null;
     const minX = Math.min(...live.map((p) => p.x));
     const maxX = Math.max(...live.map((p) => p.x + p.w));
     let target;
@@ -436,8 +530,13 @@ export class PlayScene {
     } else {
       target = (minX + maxX) / 2 - VIEW_W / 2;
     }
-    target = Math.max(0, Math.min(lvl.width - VIEW_W, target));
-    if (this.camLock !== null) target = this.camLock;
+    const { left, right } = this.zone;
+    return Math.max(left, Math.min(right - VIEW_W, target));
+  }
+
+  updateCamera(dt) {
+    const target = this.cameraTarget();
+    if (target === null) return;
     const diff = target - this.camera.x;
     this.camera.x += diff * Math.min(1, dt * 6);
     if (Math.abs(diff) < 0.3) this.camera.x = target;
@@ -447,11 +546,19 @@ export class PlayScene {
   draw(ctx) {
     const camX = Math.round(this.camera.x);
     const shakeY = this.camera.offsetY;
-    this.app.background.draw(ctx, camX, this.time);
+    const theme = this.theme;
+    this.app.background(this.zone.bg).draw(ctx, camX, this.time);
+    // darkness below ground level, so pits look like pits
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = `rgba(8,4,12,${Math.min(0.96, 0.5 + i * 0.06)})`;
+      ctx.fillRect(0, 222 + i * 4 + (i ? 2 : 0), VIEW_W, i ? 4 : 6);
+    }
     ctx.save();
     ctx.translate(0, shakeY);
+    this.gadgets.drawBehind(ctx, camX);
     for (const s of this.scenery) s.draw(ctx, camX);
-    this.level.draw(ctx, this.app.tileArt, camX, this.time);
+    this.level.draw(ctx, this.app.tileSets[theme], camX, this.time);
+    this.gadgets.draw(ctx, camX);
     for (const k of this.pickups) k.draw(ctx, camX);
     for (const e of this.entities) e.draw(ctx, camX);
     const coop = this.players.length > 1;
@@ -459,6 +566,16 @@ export class PlayScene {
     for (const s of this.shots) s.draw(ctx, camX);
     this.effects.draw(ctx, camX);
     ctx.restore();
+    if (this.warp) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, 1.6 - Math.abs(this.warp.t - 0.45) * 3.6));
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 480, 272);
+      ctx.globalAlpha = 1;
+    }
+    if (this.bossFight && this.bossBannerT < 0.4) {
+      ctx.fillStyle = `rgba(255,255,255,${0.8 - this.bossBannerT * 2})`;
+      ctx.fillRect(0, 0, VIEW_W, 272);
+    }
     this.hud.draw(ctx);
     if (this.bossFight) this.drawBossBar(ctx);
 
@@ -485,14 +602,14 @@ export class PlayScene {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 70, 480, 50);
       drawText(ctx, b.name, 240, 78, { scale: 3, color: '#ff6040', outline: '#200000', align: 'center' });
-      drawText(ctx, 'AND HIS BULL, BIG RED', 240, 104, { color: '#ffd040', shadow: true, align: 'center' });
+      drawText(ctx, b.subtitle, 240, 104, { color: '#ffd040', shadow: true, align: 'center' });
       ctx.globalAlpha = 1;
     }
     // health bar along the bottom
     const w = 200, x0 = 240 - w / 2, y0 = 258;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(x0 - 62, y0 - 3, w + 66, 12);
-    drawText(ctx, 'BOONE', x0 - 58, y0, { color: '#ff6040', shadow: true });
+    drawText(ctx, b.barName, x0 - 58, y0, { color: '#ff6040', shadow: true });
     ctx.fillStyle = '#300808';
     ctx.fillRect(x0, y0, w, 6);
     const frac = b.hp / b.maxHp;
