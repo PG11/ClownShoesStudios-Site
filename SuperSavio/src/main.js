@@ -2,6 +2,7 @@
 
 import { VIEW_W, VIEW_H, STEP, START_LIVES } from './config.js';
 import { Input } from './engine/input.js';
+import { Touch } from './engine/touch.js';
 import { Audio } from './engine/audio.js';
 import { loadPlayers } from './engine/sprites.js';
 import { drawText } from './engine/font.js';
@@ -28,19 +29,24 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-// Scale the canvas to fill the window while keeping chunky pixels.
+const touch = new Touch(canvas);
+
+// Scale the canvas to fill the window while keeping chunky pixels. Phones have
+// no room to spare, so there it fills the screen exactly.
 function fit() {
+  document.body.classList.toggle('touch', touch.mode);
   const s = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
-  const scale = s >= 2 ? Math.floor(s) : s;
+  const scale = s >= 2 && !touch.mode ? Math.floor(s) : s;
   canvas.style.width = Math.floor(VIEW_W * scale) + 'px';
   canvas.style.height = Math.floor(VIEW_H * scale) + 'px';
 }
 window.addEventListener('resize', fit);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
 fit();
 
 const app = {
   ctx,
-  input: new Input(),
+  input: new Input(touch),
   audio: new Audio(),
   scene: null,
   backgrounds: {},
@@ -117,7 +123,18 @@ async function boot() {
   app.showTitle(!(await soundAllowed));
   // Sound has to be switched on from inside a real key press or click.
   for (const type of ['keydown', 'pointerdown', 'touchend']) window.addEventListener(type, () => app.audio.unlock());
+  window.addEventListener('touchend', () => app.audio.prime());
+  // Switching away on a phone: pause the game and the music.
+  document.addEventListener('visibilitychange', () => {
+    if (!touch.mode) return;
+    if (document.hidden) {
+      if (app.scene.playing) app.scene.paused = true;
+      touch.release();
+      app.audio.sleep();
+    } else app.audio.unlock();
+  });
 
+  let touchWas = touch.mode;
   let last = performance.now();
   let acc = 0;
   function frame(now) {
@@ -130,6 +147,9 @@ async function boot() {
     }
     ctx.imageSmoothingEnabled = false;
     app.scene.draw(ctx);
+    touch.show(!!app.scene.playing, app.scene.session && app.scene.session.hero);
+    if (touch.mode !== touchWas) fit();
+    touchWas = touch.mode;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

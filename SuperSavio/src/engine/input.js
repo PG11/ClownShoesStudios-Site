@@ -1,4 +1,4 @@
-// Keyboard + gamepad input, mapped per player.
+// Keyboard, gamepad and touch input, mapped per player.
 // Call input.update() once per simulation step, then read input.players[i].
 
 // Markio: arrow keys to move, Up to jump, Space to attack (hold to charge).
@@ -46,11 +46,14 @@ function blankState() {
     s[b + 'Pressed'] = false;
     s[b + 'Released'] = false;
   }
+  s.dropPressed = false; // touch only: one button to drop through a plank
   return s;
 }
 
 export class Input {
-  constructor() {
+  constructor(touch) {
+    this.touch = touch;
+    this.tap = null; // where the game was tapped or clicked, for menus
     this.down = new Set();
     this.tapped = new Set(); // keys pressed since the last update (catches very quick taps)
     this.coop = false;
@@ -68,6 +71,11 @@ export class Input {
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
     window.addEventListener('pointerdown', () => (this._sawKey = true));
     window.addEventListener('blur', () => this.down.clear());
+  }
+
+  // Is the player using touch at the moment? (Changes what the screens say.)
+  get touching() {
+    return this.touch.mode;
   }
 
   _keys(list) {
@@ -103,7 +111,11 @@ export class Input {
       const pad = this._pad(i);
       for (const btn of BUTTONS) {
         let held = map ? this._keys(map[btn]) : false;
-        if (pad && pad[btn]) held = true;
+        if (i === 0 && this.touch.pressed(btn)) held = true;
+        if (pad && pad[btn]) {
+          held = true;
+          this.touch.mode = false;
+        }
         // In solo, any connected gamepad drives Markio.
         if (!this.coop && i === 0 && !pad) {
           const p2 = this._pad(1);
@@ -113,6 +125,7 @@ export class Input {
         now[btn + 'Pressed'] = held && !prev[btn];
         now[btn + 'Released'] = !held && prev[btn];
       }
+      if (i === 0) now.dropPressed = this.touch.tapped.has('drop');
       this.players[i] = now;
     }
 
@@ -126,7 +139,7 @@ export class Input {
       right: this._keys(MENU.right) || pad0.right || pad1.right,
       back: this._keys(MENU.back) || pad0.back || pad1.back,
       confirm: this._keys(MENU.confirm) || pad0.jump || pad1.jump || pad0.start || pad1.start,
-      pause: this._keys(MENU.pause) || pad0.start || pad1.start,
+      pause: this._keys(MENU.pause) || pad0.start || pad1.start || this.touch.pressed('pause'),
       mute: this._keys(MENU.mute),
     };
     this.menu = {};
@@ -135,5 +148,8 @@ export class Input {
     this.anyKeyPressed = this._sawKey;
     this._sawKey = false;
     this.tapped.clear();
+    this.tap = this.touch.tap;
+    this.menu.go = this.menu.confirm || !!this.tap; // "press Enter", or a tap anywhere
+    this.touch.clear();
   }
 }

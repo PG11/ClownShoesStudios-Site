@@ -63,13 +63,27 @@ export class TitleScene {
       this.choice = 1 - this.choice;
       audio.play('select');
     }
-    if (input.menu.confirm && this.t > 0.3) {
+    // taps and clicks: straight to whatever was tapped
+    const { tap } = input;
+    let go = input.menu.confirm;
+    if (tap && this.t > 0.3) {
+      if (input.touching && tap.y > 232 && tap.x > 380) audio.toggleMusic();
+      else if (input.touching) {
+        this.choice = 0;
+        go = true;
+      } else if (tap.y > 232 && tap.y < 252) {
+        this.choice = tap.x < 240 ? 0 : 1;
+        go = true;
+      }
+    }
+    if (go && this.t > 0.3) {
       audio.play('start');
       if (this.choice === 1) this.app.showStory(true);
       else this.app.showSelect();
     }
   }
   draw(ctx) {
+    const { touching } = this.app.input;
     // the stage shakes when the logo lands
     const landed = this.dropping && !this.lightsOut ? this.t - LANDS : 9;
     const shake = landed >= 0 && landed < 0.3 ? Math.round(Math.sin(landed * 70) * 4 * (1 - landed / 0.3)) : 0;
@@ -80,7 +94,7 @@ export class TitleScene {
 
     if (this.lightsOut) {
       const on = Math.floor(this.t * 1.6) % 2 === 0;
-      drawMetal(ctx, 'PRESS ANY KEY', 240, 100, { size: 24, metal: on ? 'fire' : 'dim' });
+      drawMetal(ctx, touching ? 'TAP THE SCREEN' : 'PRESS ANY KEY', 240, 100, { size: 24, metal: on ? 'fire' : 'dim' });
       drawText(ctx, 'TO BRING UP THE LIGHTS', 240, 134, { color: '#e0d0e0', shadow: '#000', align: 'center' });
       return;
     }
@@ -96,12 +110,16 @@ export class TitleScene {
     }
     if (!this.dropping || this.t >= SETTLES) drawText(ctx, 'HARD ROCK, SHARP CHEESE', 240, 108, { color: '#fff', outline: '#2a0800', align: 'center' });
 
-    this.options.forEach((opt, i) => {
+    if (touching) {
+      // two players need a keyboard or gamepads: using either brings back the full menu
+      drawMetal(ctx, 'TAP TO ROCK', 240, 240 + Math.round(Math.sin(this.t * 4)), { size: 18 });
+      drawMetal(ctx, this.app.audio.musicOn ? 'MUSIC: ON' : 'MUSIC: OFF', 470, 252, { size: 10, metal: 'steel', align: 'right' });
+    } else this.options.forEach((opt, i) => {
       const sel = i === this.choice, x = i ? 322 : 150;
       drawText(ctx, opt, x, 242, { color: sel ? '#ffd040' : '#9a8098', shadow: '#000', align: 'center' });
       if (sel && Math.floor(this.t * 4) % 2 === 0) drawText(ctx, '>', x - (i ? 62 : 36), 242, { color: '#ffd040', shadow: '#000' });
     });
-    drawText(ctx, 'PRESS ENTER TO ROCK     M: MUSIC ON/OFF', 240, 258, { color: '#c8b0c0', shadow: '#000', align: 'center' });
+    if (!touching) drawText(ctx, 'PRESS ENTER TO ROCK     M: MUSIC ON/OFF', 240, 258, { color: '#c8b0c0', shadow: '#000', align: 'center' });
     if (this.flash) {
       ctx.fillStyle = `rgba(255,244,220,${this.flash})`;
       ctx.fillRect(0, 0, 480, 272);
@@ -125,15 +143,20 @@ export class SelectScene {
     const { input, audio } = this.app;
     this.t += dt;
     if (input.menu.mute) audio.toggleMusic();
-    const want = input.menu.left ? 0 : input.menu.right ? 1 : this.choice;
+    // tap a brother to pick him, and again to start
+    const { tap } = input;
+    const onBack = tap && tap.y > 232 && tap.x < 100;
+    const tapped = tap && !onBack && this.t > 0.3 ? (tap.x < 240 ? 0 : 1) : -1;
+    const go = input.menu.confirm || tapped === this.choice;
+    const want = input.menu.left || tapped === 0 ? 0 : input.menu.right || tapped === 1 ? 1 : this.choice;
     if (want !== this.choice) {
       this.choice = want;
       audio.play('select');
     }
-    if (input.menu.back) {
+    if (input.menu.back || onBack) {
       audio.play('select');
       this.app.showTitle();
-    } else if (input.menu.confirm && this.t > 0.3) {
+    } else if (go && this.t > 0.3) {
       audio.play('start');
       this.app.lastHero = HEROES[this.choice].key;
       this.app.showStory(false, this.app.lastHero);
@@ -150,6 +173,11 @@ export class SelectScene {
       drawMetal(ctx, h.name, x, 66 + (sel ? Math.round(Math.sin(this.t * 5)) : 0), { size: 18, metal: sel ? h.metal : 'dim' });
       h.lines.forEach((line, k) => drawMetal(ctx, line, x, 92 + k * 13, { size: 9, metal: sel ? 'steel' : 'dim' }));
     });
+    if (this.app.input.touching) {
+      drawMetal(ctx, 'TAP TO CHOOSE, TAP AGAIN TO ROCK!', 270, 246, { size: 13, maxWidth: 330 });
+      drawMetal(ctx, 'BACK', 12, 246, { size: 13, metal: 'steel', align: 'left' });
+      return;
+    }
     drawMetal(ctx, 'MOVE: LEFT/RIGHT   JUMP: UP   ATTACK: SPACE (HOLD TO CHARGE)', 240, 241, { size: 9, metal: 'steel', maxWidth: 450 });
     drawMetal(ctx, 'LEFT/RIGHT: CHOOSE   ENTER: ROCK   ESC: BACK   GAMEPADS WELCOME', 240, 257, { size: 9, metal: 'fire', maxWidth: 450 });
   }
@@ -175,7 +203,7 @@ export class StoryScene {
     this.t += dt;
     if (input.menu.mute) this.app.audio.toggleMusic();
     const pageDone = this.t > 0.4;
-    if (input.menu.confirm && pageDone) {
+    if (input.menu.go && pageDone) {
       this.page++;
       this.t = 0;
       this.app.audio.play('select');
@@ -229,7 +257,7 @@ export class StoryScene {
       }
       if (this.t > 1.2) drawMetal(ctx, 'LET THERE BE ROCK!', 240, 234, { size: 20 });
     }
-    if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'PRESS ENTER', 470, 260, { color: '#8080a0', align: 'right' });
+    if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, this.app.input.touching ? 'TAP TO CONTINUE' : 'PRESS ENTER', 470, 260, { color: '#8080a0', align: 'right' });
   }
 }
 
@@ -242,7 +270,7 @@ export class LevelClearScene {
   }
   update(dt) {
     this.t += dt;
-    if (this.t > 1.5 && this.app.input.menu.confirm) this.app.afterLevel(this.levelDef, this.session);
+    if (this.t > 1.5 && this.app.input.menu.go) this.app.afterLevel(this.levelDef, this.session);
   }
   draw(ctx) {
     ctx.fillStyle = '#0a0612';
@@ -264,6 +292,6 @@ export class LevelClearScene {
       drawMetal(ctx, 'ALL THREE ARTEFACTS RECOVERED! ROCK IS SAVED!', 240, 203, { size: 11, metal: 'blue' });
       drawMetal(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 220, { size: 10, metal: 'blue' });
     }
-    if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawMetal(ctx, 'PRESS ENTER', 240, 242, { size: 11, metal: 'steel' });
+    if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawMetal(ctx, this.app.input.touching ? 'TAP TO CONTINUE' : 'PRESS ENTER', 240, 242, { size: 11, metal: 'steel' });
   }
 }

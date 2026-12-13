@@ -147,7 +147,8 @@ export class Player {
     // --- jumping
     if (under && under.belt) lvl.nudge(this, under.belt * 50 * dt);
     if (input.jumpPressed) this.jumpBuf = P.jumpBuffer;
-    if (this.jumpBuf > 0 && input.down && this.onGround && (this.ride || this.standingOnPlank())) {
+    const drop = input.dropPressed || (this.jumpBuf > 0 && input.down);
+    if (drop && this.onGround && (this.ride || this.standingOnPlank())) {
       this.dropT = 0.25;
       this.dropThrough = true;
       this.jumpBuf = 0;

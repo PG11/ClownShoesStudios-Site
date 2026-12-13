@@ -12,6 +12,8 @@ const MUSIC_FILES = {
   rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.9 },
 };
 
+const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
 // Recorded sound effects. offset skips silence at the start of a file; gain
 // evens out the volumes (Markio's standard shot is recorded very quietly).
 const SAMPLE_FILES = {
@@ -106,7 +108,7 @@ export class Audio {
 
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); // (iPhones also have 'interrupted')
       // music that was asked for before the browser would allow it
       if (this._currentTrack && this._currentTrack.el.paused) this._currentTrack.el.play().catch(() => {});
       return;
@@ -131,6 +133,27 @@ export class Audio {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this._loadSamples();
     if (this._pendingMusic) this.playMusic(this._pendingMusic);
+  }
+
+  // iPhones only let a track play if its <audio> element was first started from
+  // a real tap. So on the first tap, start them all on a moment of silence.
+  prime() {
+    if (this._primed || !this.ctx) return;
+    this._primed = true;
+    for (const track of Object.keys(MUSIC_FILES)) {
+      const t = this._track(track);
+      if (t.loaded) continue;
+      t.el.src = SILENCE;
+      t.el.play().then(() => t.loaded || t.el.pause()).catch(() => {});
+    }
+  }
+
+  // The page is out of sight: stop everything until unlock() is called.
+  sleep() {
+    if (!this.ctx) return;
+    this.stopLoops();
+    if (this._currentTrack) this._currentTrack.el.pause();
+    this.ctx.suspend();
   }
 
   // Will the browser let us make a noise yet? Most want a key press or click
@@ -417,17 +440,17 @@ export class Audio {
   }
 
   // Recorded music: an <audio> element streamed through the music bus.
-  _playTrack(track) {
+  _track(track) {
     let t = this.tracks[track];
     if (!t) {
       const def = MUSIC_FILES[track];
-      const el = new window.Audio(encodeURI(def.url));
+      const el = new window.Audio();
       el.loop = true;
       el.preload = 'auto';
       const gain = this.ctx.createGain();
       gain.gain.value = def.gain * FILE_MUSIC_GAIN;
       this.ctx.createMediaElementSource(el).connect(gain).connect(this.musicBus);
-      t = this.tracks[track] = { el, gain };
+      t = this.tracks[track] = { el, gain, loaded: false };
       // A dropped connection can stop a track, often as it goes back to the
       // start. Fetch it again and carry on, waiting longer after each failure.
       let tries = 0;
@@ -441,7 +464,15 @@ export class Audio {
         }, Math.min(10000, 250 * 2 ** tries++));
       });
     }
-    if (t.el.error) t.el.load();
+    return t;
+  }
+
+  _playTrack(track) {
+    const t = this._track(track);
+    if (!t.loaded) {
+      t.loaded = true;
+      t.el.src = encodeURI(MUSIC_FILES[track].url);
+    } else if (t.el.error) t.el.load();
     t.el.currentTime = 0;
     t.el.play().catch(() => {});
     this._currentTrack = t;

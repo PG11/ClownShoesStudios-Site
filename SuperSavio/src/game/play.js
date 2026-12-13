@@ -31,6 +31,13 @@ class Camera {
   }
 }
 
+// Tappable buttons on the pause card, left to right.
+const PAUSE_MENU = [
+  ['RESUME', (g) => (g.paused = false)],
+  ['MUSIC', (g) => g.audio.toggleMusic()],
+  ['QUIT', (g) => g.quit()],
+];
+
 export class PlayScene {
   constructor(app, levelDef, session) {
     this.app = app;
@@ -341,6 +348,16 @@ export class PlayScene {
     ctx.fillRect(x, y + 8, 1, 1);
   }
 
+  // Is the player in control? (Touch controls show while this is true.)
+  get playing() {
+    return this.phase === 'play' && !this.paused;
+  }
+
+  quit() {
+    this.paused = false;
+    this.app.showTitle();
+  }
+
   // ---- update ----------------------------------------------------------------
   update(dt) {
     const input = this.app.input;
@@ -348,7 +365,7 @@ export class PlayScene {
     if (input.menu.mute) this.audio.toggleMusic();
 
     if (this.phase === 'intro') {
-      if (this.phaseT > 2.0 || (this.phaseT > 0.4 && input.menu.confirm)) {
+      if (this.phaseT > 2.0 || (this.phaseT > 0.4 && input.menu.go)) {
         this.phase = 'play';
         this.phaseT = 0;
         this.audio.playMusic(this.levelDef.music);
@@ -356,7 +373,7 @@ export class PlayScene {
       return;
     }
     if (this.phase === 'gameover') {
-      if (this.phaseT > 1.5 && input.menu.confirm) this.app.showTitle();
+      if (this.phaseT > 1.5 && input.menu.go) this.app.showTitle();
       return;
     }
     if (this.phase === 'play' && input.menu.pause) {
@@ -365,9 +382,9 @@ export class PlayScene {
     }
     if (this.paused) {
       this.audio.stopLoops();
-      if (input.down.has('KeyQ')) {
-        this.paused = false;
-        this.app.showTitle();
+      if (input.down.has('KeyQ')) this.quit();
+      else if (input.touching && input.tap && input.tap.y > 130 && input.tap.y < 190) {
+        PAUSE_MENU[Math.max(0, Math.min(2, Math.floor(input.tap.x / 160)))][1](this);
       }
       return;
     }
@@ -582,9 +599,17 @@ export class PlayScene {
     if (this.bossFight) this.drawBossBar(ctx);
 
     if (this.phase === 'intro') this.drawIntroCard(ctx);
-    if (this.phase === 'gameover') this.drawCenterCard(ctx, 'GAME OVER', 'PRESS ENTER', 'red');
+    if (this.phase === 'gameover') this.drawCenterCard(ctx, 'GAME OVER', this.app.input.touching ? 'TAP TO CONTINUE' : 'PRESS ENTER', 'red');
     if (this.paused) {
-      this.drawCenterCard(ctx, 'PAUSED', 'ESC: RESUME   M: MUSIC   Q: QUIT', 'fire');
+      const tap = this.app.input.touching;
+      this.drawCenterCard(ctx, 'PAUSED', tap ? '' : 'ESC: RESUME   M: MUSIC   Q: QUIT', 'fire');
+      if (tap) {
+        PAUSE_MENU.forEach(([name], i) => {
+          ctx.fillStyle = 'rgba(40,14,20,0.9)';
+          ctx.fillRect(12 + i * 160, 146, 136, 32);
+          drawMetal(ctx, name, 80 + i * 160, 155, { size: 13, metal: 'steel' });
+        });
+      }
     }
     if (this.phase === 'clear' && this.phaseT > 1.0) {
       drawMetal(ctx, 'ROCK ON!', 240, 56, { size: 34 });
@@ -625,7 +650,7 @@ export class PlayScene {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(0, 100, 480, 70);
     drawMetal(ctx, title, 240, 110, { size: 28, metal });
-    drawMetal(ctx, sub, 240, 149, { size: 10, metal: 'steel' });
+    if (sub) drawMetal(ctx, sub, 240, 149, { size: 10, metal: 'steel' });
   }
 
   drawIntroCard(ctx) {
