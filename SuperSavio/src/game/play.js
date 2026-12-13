@@ -14,6 +14,7 @@ import { Gadgets, PowerUp } from './gadgets.js';
 
 const BOSSES = { bull: BullRider, pianobot: PianoBot, dj: DJ };
 import { drawText } from '../engine/font.js';
+import { drawMetal } from './lettering.js';
 
 class Camera {
   constructor() {
@@ -581,14 +582,14 @@ export class PlayScene {
     if (this.bossFight) this.drawBossBar(ctx);
 
     if (this.phase === 'intro') this.drawIntroCard(ctx);
-    if (this.phase === 'gameover') this.drawCenterCard(ctx, 'GAME OVER', 'PRESS ENTER', '#ff4040');
+    if (this.phase === 'gameover') this.drawCenterCard(ctx, 'GAME OVER', 'PRESS ENTER', 'red');
     if (this.paused) {
-      this.drawCenterCard(ctx, 'PAUSED', 'ESC: RESUME   M: MUSIC   Q: QUIT', '#ffd040');
+      this.drawCenterCard(ctx, 'PAUSED', 'ESC: RESUME   M: MUSIC   Q: QUIT', 'fire');
     }
     if (this.phase === 'clear' && this.phaseT > 1.0) {
-      drawText(ctx, 'ROCK ON!', 240, 70, { scale: 3, color: '#ffd040', outline: '#401000', align: 'center' });
+      drawMetal(ctx, 'ROCK ON!', 240, 56, { size: 34 });
       if (this.artefact) {
-        drawText(ctx, 'YOU GOT ' + this.artefact.name + '!', 240, 100, { scale: 1, color: '#fff', outline: '#000', align: 'center' });
+        drawMetal(ctx, 'YOU GOT ' + this.artefact.name + '!', 240, 98, { size: 13, metal: 'steel' });
       }
     }
   }
@@ -602,8 +603,8 @@ export class PlayScene {
       ctx.globalAlpha = a;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 70, 480, 50);
-      drawText(ctx, b.name, 240, 78, { scale: 3, color: '#ff6040', outline: '#200000', align: 'center' });
-      drawText(ctx, b.subtitle, 240, 104, { color: '#ffd040', shadow: true, align: 'center' });
+      drawMetal(ctx, b.name, 240, 76, { size: 24, metal: 'red' });
+      drawMetal(ctx, b.subtitle, 240, 105, { size: 10 });
       ctx.globalAlpha = 1;
     }
     // health bar along the bottom
@@ -620,22 +621,22 @@ export class PlayScene {
     ctx.fillRect(x0, y0, Math.round(w * frac), 2);
   }
 
-  drawCenterCard(ctx, title, sub, color) {
+  drawCenterCard(ctx, title, sub, metal) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(0, 100, 480, 70);
-    drawText(ctx, title, 240, 112, { scale: 3, color, outline: '#000', align: 'center' });
-    drawText(ctx, sub, 240, 150, { color: '#fff', shadow: true, align: 'center' });
+    drawMetal(ctx, title, 240, 110, { size: 28, metal });
+    drawMetal(ctx, sub, 240, 149, { size: 10, metal: 'steel' });
   }
 
   drawIntroCard(ctx) {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 480, 272);
-    drawText(ctx, 'WORLD ' + this.levelDef.id, 240, 80, { scale: 2, color: '#fff', align: 'center' });
-    drawText(ctx, this.levelDef.world, 240, 104, { color: '#ffd040', align: 'center' });
-    drawText(ctx, this.levelDef.title, 240, 122, { scale: 2, color: '#ff6040', align: 'center' });
+    drawMetal(ctx, 'WORLD ' + this.levelDef.id, 240, 50, { size: 20, metal: 'steel' });
+    drawMetal(ctx, this.levelDef.world, 240, 80, { size: 13, metal: 'red' });
+    drawMetal(ctx, this.levelDef.title, 240, 106, { size: 30 });
     const m = this.players[0].sprites;
     const frame = m.anims.idle.right[Math.floor(this.phaseT * 12) % m.anims.idle.right.length];
     ctx.drawImage(frame, 200 - m.anchorX, 210 - m.anchorY);
-    drawText(ctx, 'x ' + this.session.lives, 236, 186, { scale: 2, color: '#fff', align: 'left' });
+    drawMetal(ctx, 'X ' + this.session.lives, 236, 178, { size: 18, metal: 'steel', align: 'left' });
   }
 }

@@ -2,9 +2,9 @@
 
 import { drawText } from '../engine/font.js';
 import { drawLogo } from './logo.js';
+import { drawMetal } from './lettering.js';
 import { ARTEFACTS, ARTEFACT_NAMES } from './artefacts.js';
 
-const TITLE_GRADIENT = ['#fff6a0', '#ffe060', '#ffc030', '#ff9a20', '#ff6a10', '#e03a10', '#b01a08'];
 
 // When the game first loads, the logo drops in from above and bounces twice.
 const DROP = { start: 0.5, fall: 0.45, bounces: [[0.26, 11], [0.16, 3]], from: -118 };
@@ -80,7 +80,7 @@ export class TitleScene {
 
     if (this.lightsOut) {
       const on = Math.floor(this.t * 1.6) % 2 === 0;
-      drawText(ctx, 'PRESS ANY KEY', 240, 104, { scale: 3, align: 'center', color: on ? '#ffd040' : '#c07020', outline: '#1a0800' });
+      drawMetal(ctx, 'PRESS ANY KEY', 240, 100, { size: 24, metal: on ? 'fire' : 'dim' });
       drawText(ctx, 'TO BRING UP THE LIGHTS', 240, 134, { color: '#e0d0e0', shadow: '#000', align: 'center' });
       return;
     }
@@ -111,8 +111,8 @@ export class TitleScene {
 
 // One player: who do you want to be?
 const HEROES = [
-  { key: 'markio', name: 'MARKIO', color: '#ff6040', lines: ['TAP: RIFF SHOT', 'HOLD: THUNDERSTRUCK'] },
-  { key: 'davos', name: 'DAVOS', color: '#40c0ff', lines: ['TAP: CHEESE WEDGE', 'HOLD: CHEESE WHEEL'] },
+  { key: 'markio', name: 'MARKIO', metal: 'red', lines: ['TAP: RIFF SHOT', 'HOLD: THUNDERSTRUCK'] },
+  { key: 'davos', name: 'DAVOS', metal: 'blue', lines: ['TAP: CHEESE WEDGE', 'HOLD: CHEESE WHEEL'] },
 ];
 
 export class SelectScene {
@@ -144,14 +144,14 @@ export class SelectScene {
     stage.draw(ctx, this.t, {
       band: HEROES.map((h, i) => ({ sprites: sprites[h.key], x: i ? 340 : 140, flip: i === 1, off: i !== this.choice })),
     });
-    drawText(ctx, 'CHOOSE YOUR ROCKER', 240, 28, { scale: 3, align: 'center', gradient: TITLE_GRADIENT, outline: '#2a0800' });
+    drawMetal(ctx, 'CHOOSE YOUR ROCKER', 240, 22, { size: 28, maxWidth: 390 });
     HEROES.forEach((h, i) => {
       const sel = i === this.choice, x = i ? 340 : 140;
-      drawText(ctx, h.name, x, 74 + (sel ? Math.round(Math.sin(this.t * 5)) : 0), { scale: 2, align: 'center', color: sel ? h.color : '#7a6880', outline: '#100610' });
-      h.lines.forEach((line, k) => drawText(ctx, line, x, 92 + k * 10, { align: 'center', color: sel ? '#fff' : '#7a6880', outline: '#100610' }));
+      drawMetal(ctx, h.name, x, 66 + (sel ? Math.round(Math.sin(this.t * 5)) : 0), { size: 18, metal: sel ? h.metal : 'dim' });
+      h.lines.forEach((line, k) => drawMetal(ctx, line, x, 92 + k * 13, { size: 9, metal: sel ? 'steel' : 'dim' }));
     });
-    drawText(ctx, 'MOVE: LEFT/RIGHT   JUMP: UP   ATTACK: SPACE (HOLD TO CHARGE)', 240, 244, { color: '#fff', shadow: '#000', align: 'center' });
-    drawText(ctx, 'LEFT/RIGHT: CHOOSE   ENTER: ROCK   ESC: BACK   GAMEPADS WELCOME', 240, 258, { color: '#c8b0c0', shadow: '#000', align: 'center' });
+    drawMetal(ctx, 'MOVE: LEFT/RIGHT   JUMP: UP   ATTACK: SPACE (HOLD TO CHARGE)', 240, 241, { size: 9, metal: 'steel', maxWidth: 450 });
+    drawMetal(ctx, 'LEFT/RIGHT: CHOOSE   ENTER: ROCK   ESC: BACK   GAMEPADS WELCOME', 240, 257, { size: 9, metal: 'fire', maxWidth: 450 });
   }
 }
 
@@ -227,7 +227,7 @@ export class StoryScene {
         // controls for two on one keyboard
         drawText(ctx, 'MARKIO: ARROWS + SPACE     DAVOS: A D, W JUMP, F ATTACK', 240, 120, { color: '#a0a0c0', align: 'center' });
       }
-      if (this.t > 1.2) drawText(ctx, 'LET THERE BE ROCK!', 240, 240, { scale: 2, color: '#ff6040', outline: '#000', align: 'center' });
+      if (this.t > 1.2) drawMetal(ctx, 'LET THERE BE ROCK!', 240, 234, { size: 20 });
     }
     if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'PRESS ENTER', 470, 260, { color: '#8080a0', align: 'right' });
   }
@@ -247,21 +247,23 @@ export class LevelClearScene {
   draw(ctx) {
     ctx.fillStyle = '#0a0612';
     ctx.fillRect(0, 0, 480, 272);
-    drawText(ctx, 'LEVEL ' + this.levelDef.id + ' CLEAR!', 240, 50, { scale: 3, align: 'center', gradient: TITLE_GRADIENT, outline: '#2a0800' });
-    drawText(ctx, 'SCORE  ' + String(this.session.score).padStart(7, '0'), 240, 110, { scale: 2, color: '#fff', align: 'center' });
-    drawText(ctx, 'PICKS  ' + this.session.picks, 240, 134, { scale: 2, color: '#ffd040', align: 'center' });
-    drawText(ctx, 'LIVES  ' + this.session.lives, 240, 158, { scale: 2, color: '#ff6040', align: 'center' });
+    drawMetal(ctx, 'LEVEL ' + this.levelDef.id + ' CLEAR!', 240, 40, { size: 36 });
+    const { score, picks, lives } = this.session;
+    [['SCORE', String(score).padStart(7, '0'), 'steel'], ['PICKS', picks, 'fire'], ['LIVES', lives, 'red']].forEach(([name, value, metal], i) => {
+      drawMetal(ctx, name, 222, 102 + i * 25, { size: 16, metal, align: 'right' });
+      drawMetal(ctx, String(value), 240, 102 + i * 25, { size: 16, metal, align: 'left' });
+    });
     const art = this.levelDef.artefact;
     if (art) {
       const img = ARTEFACTS[art];
       const bob = Math.round(Math.sin(this.t * 3) * 2);
       for (const x of [76, 404]) ctx.drawImage(img, x - img.width, 130 - img.height + bob, img.width * 2, img.height * 2);
-      drawText(ctx, ARTEFACT_NAMES[art] + ' IS BACK WHERE IT BELONGS!', 240, 188, { color: '#ffd040', align: 'center' });
+      drawMetal(ctx, ARTEFACT_NAMES[art] + ' IS BACK WHERE IT BELONGS!', 240, 184, { size: 12 });
     }
     if (this.app.isLastLevel(this.levelDef)) {
-      drawText(ctx, 'ALL THREE ARTEFACTS RECOVERED! ROCK IS SAVED!', 240, 204, { color: '#80e0ff', align: 'center' });
-      drawText(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 218, { color: '#80e0ff', align: 'center' });
+      drawMetal(ctx, 'ALL THREE ARTEFACTS RECOVERED! ROCK IS SAVED!', 240, 203, { size: 11, metal: 'blue' });
+      drawMetal(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 220, { size: 10, metal: 'blue' });
     }
-    if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'PRESS ENTER', 240, 240, { color: '#fff', align: 'center' });
+    if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawMetal(ctx, 'PRESS ENTER', 240, 242, { size: 11, metal: 'steel' });
   }
 }
