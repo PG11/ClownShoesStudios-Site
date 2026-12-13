@@ -1,5 +1,5 @@
 // Game sound: recorded music and attack sounds from Assets/, with synthesised
-// chiptune sounds for everything else (and as a fallback if a file is missing).
+// chiptune sounds for everything else.
 // Browsers only allow sound after the first key press, so call audio.unlock() then.
 
 // Music tracks (streamed, looped). Paths must match the files' exact case.
@@ -381,7 +381,10 @@ export class Audio {
     this.stopMusic();
     this.musicPlaying = track;
     if (!this.musicOn) return;
-    if (MUSIC_FILES[track] && this._playTrack(track)) return;
+    if (MUSIC_FILES[track]) {
+      this._playTrack(track);
+      return;
+    }
     const song = SONGS[track];
     if (!song) return;
     const stepDur = 60 / song.bpm / 4;
@@ -428,21 +431,24 @@ export class Audio {
       const gain = this.ctx.createGain();
       gain.gain.value = def.gain * FILE_MUSIC_GAIN;
       this.ctx.createMediaElementSource(el).connect(gain).connect(this.musicBus);
-      t = this.tracks[track] = { el, gain, failed: false };
+      t = this.tracks[track] = { el, gain };
+      // A dropped connection can stop a track, often as it goes back to the
+      // start. Fetch it again and carry on, waiting longer after each failure.
+      let tries = 0;
+      el.addEventListener('playing', () => (tries = 0));
       el.addEventListener('error', () => {
-        t.failed = true;
-        console.warn('Music not loaded, using synth instead:', def.url);
-        if (this.musicPlaying === track) {
-          this.musicPlaying = null;
-          this.playMusic(track);
-        }
+        console.warn('Music interrupted, trying again:', def.url);
+        setTimeout(() => {
+          if (this._currentTrack !== t || !el.error) return;
+          el.load();
+          el.play().catch(() => {});
+        }, Math.min(10000, 250 * 2 ** tries++));
       });
     }
-    if (t.failed) return false;
+    if (t.el.error) t.el.load();
     t.el.currentTime = 0;
     t.el.play().catch(() => {});
     this._currentTrack = t;
-    return true;
   }
 
   stopMusic() {
@@ -470,69 +476,9 @@ export class Audio {
 // designed for, so they get their own level on top of the music bus.
 const FILE_MUSIC_GAIN = 1.4;
 
-// Helpers to write riffs compactly: notes as MIDI numbers, '-' = rest.
-function seq(str, map) {
-  return str.split(' ').map((t) => (t === '-' ? null : map[t] ?? Number(t)));
-}
-
-const N = { A: 45, C: 48, D: 50, E: 40, G: 43, a: 57, c: 60, d: 62, e: 64, g: 67 };
-
+// Placeholder tunes (original) for the two boss fights with no recording yet.
+// Add a file for either name to MUSIC_FILES to replace it.
 const SONGS = {
-  // "Dusty Trail Boogie" (original): a chugging A-shuffle riff, two bars looped twice with a turnaround.
-  level: (() => {
-    const bar1 = 'A - A - A - C - A - A - D - C -';
-    const bar2 = 'A - A - A - C - G - - - G - D -';
-    const bar3 = 'A - A - A - C - A - A - D - C -';
-    const bar4 = 'D - D - C - C - E - - - E - G -';
-    const g = seq([bar1, bar2, bar3, bar4].join(' '), N);
-    const bass = g.map((n) => (n === null ? null : n - 12));
-    return {
-      bpm: 132,
-      length: 64,
-      guitar: g,
-      bass,
-      kick: 'x-------x-x-----',
-      snare: '----x-------x---',
-      hat: 'x-x-x-x-x-x-x-x-',
-      lead: [],
-    };
-  })(),
-  // "Buckshot Breakdown" (original): fast, palm-muted E riff for the boss.
-  boss: (() => {
-    const bar1 = 'E - E E G - E E A - E E c - a -';
-    const bar2 = 'E - E E G - E E D - D - C - D -';
-    const g = seq([bar1, bar2, bar1, 'E - E E G - G G A - A - c - d -'].join(' '), N);
-    return {
-      bpm: 156,
-      length: 64,
-      guitar: g,
-      bass: g.map((n) => (n === null ? null : n - 12)),
-      kick: 'x---x---x---x-x-',
-      snare: '----x-------x---',
-      hat: 'x-x-x-x-x-x-x-x-',
-    };
-  })(),
-  // --- World 2 and 3 placeholder tunes (original). Drop recorded tracks into
-  // MUSIC_FILES to replace them.
-  // Helper: steps -> array of length n, with notes at the given step indexes.
-  // "Blue Note Boulevard": swung walking bass through ii-V-I-VI, sax-ish lead.
-  jazz: (() => {
-    const bassNotes = [38, 41, 45, 48, 43, 47, 50, 41, 36, 40, 43, 47, 45, 49, 52, 43];
-    const bass = Array(64).fill(null);
-    bassNotes.forEach((n, i) => (bass[i * 4] = n));
-    const lead = Array(64).fill(null);
-    [[0, 69], [3, 72], [6, 74], [10, 72], [14, 69], [16, 71], [19, 74], [22, 77], [26, 74], [32, 72], [35, 76], [38, 79], [42, 76], [48, 73], [51, 76], [54, 79], [58, 81]].forEach(([i, n]) => (lead[i] = n));
-    return {
-      bpm: 144,
-      length: 64,
-      guitar: [],
-      bass,
-      lead,
-      kick: 'x---------------',
-      snare: '----------x-----',
-      hat: 'x--x-xx--x-xx--x', // swung ride
-    };
-  })(),
   // "Clockwork Showdown": fast minor bass ostinato for the piano robot.
   jazzboss: (() => {
     const bar = [38, null, 38, 50, null, 38, 48, null, 38, null, 46, null, 45, 44, 43, 42];
@@ -550,23 +496,6 @@ const SONGS = {
       hat: 'x-xxx-xxx-xxx-xx',
     };
   })(),
-  // "Block Party": a boom-bap beat with a sub bass and a little synth hook.
-  rap: (() => {
-    const bass = Array(64).fill(null);
-    [[0, 33], [6, 33], [8, 36], [14, 31], [16, 33], [22, 33], [24, 38], [30, 36], [32, 33], [38, 33], [40, 36], [46, 31], [48, 29], [54, 31], [56, 33], [62, 36]].forEach(([i, n]) => (bass[i] = n));
-    const lead = Array(64).fill(null);
-    [[0, 69], [3, 72], [6, 69], [8, 67], [32, 69], [35, 72], [38, 74], [40, 72], [44, 69]].forEach(([i, n]) => (lead[i] = n));
-    return {
-      bpm: 92,
-      length: 64,
-      guitar: [],
-      bass,
-      lead,
-      kick: 'x-----x-x-----x-',
-      snare: '----x-------x---',
-      hat: 'x-x-x-x-x-x-x-xx',
-    };
-  })(),
   // "Spindeck Showdown": heavier beat with power-chord stabs for the DJ.
   rapboss: (() => {
     const g = Array(64).fill(null);
@@ -581,19 +510,6 @@ const SONGS = {
       kick: 'x-x---x-x-x---x-',
       snare: '----x-------x--x',
       hat: 'xxxxxxxxxxxxxxxx',
-    };
-  })(),
-  title: (() => {
-    const g = seq('E - - - - - E - G - - - A - - - E - - - - - E - D - - - C - D -', N);
-    return {
-      bpm: 120,
-      length: 32,
-      guitar: g,
-      sustain: g.map((n, i) => (n !== null && g[i + 1] === null ? 2 : 1)),
-      bass: g.map((n) => (n === null ? null : n - 12)),
-      kick: 'x-------x-------',
-      snare: '----x-------x---',
-      hat: 'x---x---x---x---',
     };
   })(),
 };

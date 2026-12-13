@@ -6,6 +6,22 @@ import { ARTEFACTS, ARTEFACT_NAMES } from './artefacts.js';
 
 const TITLE_GRADIENT = ['#fff6a0', '#ffe060', '#ffc030', '#ff9a20', '#ff6a10', '#e03a10', '#b01a08'];
 
+// When the game first loads, the logo drops in from above and bounces twice.
+const DROP = { start: 0.5, fall: 0.45, bounces: [[0.26, 11], [0.16, 3]], from: -118 };
+const LANDS = DROP.start + DROP.fall;
+const SETTLES = DROP.bounces.reduce((t, [time]) => t + time, LANDS);
+
+// How far the logo is above its resting place at time t.
+function logoHeight(t) {
+  if (t < LANDS) return DROP.from * (1 - (Math.max(0, t - DROP.start) / DROP.fall) ** 2);
+  let at = t - LANDS;
+  for (const [time, high] of DROP.bounces) {
+    if (at < time) return -high * 4 * (at / time) * (1 - at / time);
+    at -= time;
+  }
+  return 0;
+}
+
 // The title screen: on stage, in front of the crowd. If the browser won't play
 // music until a key is pressed, it starts with the house lights down.
 export class TitleScene {
@@ -16,6 +32,7 @@ export class TitleScene {
     this.flash = 0;
     this.choice = 0;
     this.options = ['1 PLAYER', '2 PLAYERS (CO-OP)'];
+    this.dropping = !app.logoDropped;
   }
   update(dt) {
     const { input, audio } = this.app;
@@ -32,6 +49,15 @@ export class TitleScene {
       audio.play('cheer');
       return;
     }
+    this.app.logoDropped = true;
+    if (this.dropping) {
+      const hit = (time) => this.t >= time && this.t - dt < time;
+      if (hit(LANDS)) {
+        audio.play('quake');
+        audio.play('clank');
+      }
+      if (hit(LANDS + DROP.bounces[0][0])) audio.play('thud');
+    }
     if (input.menu.mute) audio.toggleMusic();
     if (input.menu.up || input.menu.down || input.menu.left || input.menu.right) {
       this.choice = 1 - this.choice;
@@ -44,7 +70,13 @@ export class TitleScene {
     }
   }
   draw(ctx) {
+    // the stage shakes when the logo lands
+    const landed = this.dropping && !this.lightsOut ? this.t - LANDS : 9;
+    const shake = landed >= 0 && landed < 0.3 ? Math.round(Math.sin(landed * 70) * 4 * (1 - landed / 0.3)) : 0;
+    ctx.save();
+    ctx.translate(0, shake);
     this.app.stage.drawShow(ctx, this.t, { lights: this.lightsOut ? 0 : 1, emblem: this.lightsOut });
+    ctx.restore();
 
     if (this.lightsOut) {
       const on = Math.floor(this.t * 1.6) % 2 === 0;
@@ -52,8 +84,17 @@ export class TitleScene {
       drawText(ctx, 'TO BRING UP THE LIGHTS', 240, 134, { color: '#e0d0e0', shadow: '#000', align: 'center' });
       return;
     }
-    drawLogo(ctx, 240, 4, this.t);
-    drawText(ctx, 'HARD ROCK, SHARP CHEESE', 240, 108, { color: '#fff', outline: '#2a0800', align: 'center' });
+    drawLogo(ctx, 240, 4 + (this.dropping ? Math.round(logoHeight(this.t)) : 0), this.dropping ? this.t - SETTLES : this.t);
+    if (landed >= 0 && landed < 0.6) {
+      // sparks knocked out from under it
+      for (let i = 0; i < 36; i++) {
+        const side = (i / 35) * 2 - 1, up = 50 + ((i * 37) % 60);
+        const x = 240 + side * (130 + landed * (60 + ((i * 23) % 70))), y = 100 - up * landed + 260 * landed * landed;
+        ctx.fillStyle = ['#fff6c0', '#ffc840', '#ff7a20'][i % 3];
+        if (landed < 0.3 + (i % 4) * 0.1) ctx.fillRect(Math.round(x), Math.round(y), 2, landed < 0.2 ? 2 : 1);
+      }
+    }
+    if (!this.dropping || this.t >= SETTLES) drawText(ctx, 'HARD ROCK, SHARP CHEESE', 240, 108, { color: '#fff', outline: '#2a0800', align: 'center' });
 
     this.options.forEach((opt, i) => {
       const sel = i === this.choice, x = i ? 322 : 150;
