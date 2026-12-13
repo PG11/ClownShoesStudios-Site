@@ -11,6 +11,7 @@ import { Background } from './game/background.js';
 import { PlayScene } from './game/play.js';
 import { TitleScene, SelectScene, StoryScene, LevelClearScene } from './game/scenes.js';
 import { Stage } from './game/stage.js';
+import { prepareLogo } from './game/logo.js';
 import level1_1 from './levels/level1-1.js';
 import level1_2 from './levels/level1-2.js';
 import level2_1 from './levels/level2-1.js';
@@ -112,6 +113,7 @@ async function boot() {
   buildEntityArt();
   await loadEnemySprites();
   app.stage = new Stage(app);
+  prepareLogo();
   app.showTitle(!(await soundAllowed));
   // Sound has to be switched on from inside a real key press or click.
   for (const type of ['keydown', 'pointerdown', 'touchend']) window.addEventListener(type, () => app.audio.unlock());

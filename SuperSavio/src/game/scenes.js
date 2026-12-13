@@ -1,24 +1,10 @@
 // Title screen, story intro and level-clear screens.
 
 import { drawText } from '../engine/font.js';
+import { drawLogo } from './logo.js';
 import { ARTEFACTS, ARTEFACT_NAMES } from './artefacts.js';
 
 const TITLE_GRADIENT = ['#fff6a0', '#ffe060', '#ffc030', '#ff9a20', '#ff6a10', '#e03a10', '#b01a08'];
-
-function drawLogo(ctx, t) {
-  const bob = Math.round(Math.sin(t * 2) * 2);
-  drawText(ctx, 'SUPER SAVIO', 240, 22 + bob, { scale: 4, align: 'center', gradient: TITLE_GRADIENT, outline: '#2a0800' });
-  drawText(ctx, 'BROTHERS', 240, 55 + bob, { scale: 4, align: 'center', gradient: TITLE_GRADIENT, outline: '#2a0800' });
-  // lightning bolt accents
-  ctx.fillStyle = '#ffffff';
-  for (const [x, flip] of [[44, 1], [428, -1]]) {
-    const pts = [[0, 0], [6, 0], [2, 8], [8, 8], [-2, 24], [1, 12], [-4, 12]];
-    ctx.fillStyle = '#ffd040';
-    ctx.beginPath();
-    pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * flip, 40 + py + bob) : ctx.moveTo(x + px * flip, 40 + py + bob)));
-    ctx.fill();
-  }
-}
 
 // The title screen: on stage, in front of the crowd. If the browser won't play
 // music until a key is pressed, it starts with the house lights down.
@@ -58,11 +44,7 @@ export class TitleScene {
     }
   }
   draw(ctx) {
-    const { sprites, stage } = this.app;
-    const both = this.choice === 1;
-    const band = [{ sprites: sprites.markio, x: both ? 166 : 240 }];
-    if (both) band.push({ sprites: sprites.davos, x: 314, flip: true });
-    stage.draw(ctx, this.t, { band, lights: this.lightsOut ? 0 : 1 });
+    this.app.stage.drawShow(ctx, this.t, { lights: this.lightsOut ? 0 : 1, emblem: this.lightsOut });
 
     if (this.lightsOut) {
       const on = Math.floor(this.t * 1.6) % 2 === 0;
@@ -70,8 +52,8 @@ export class TitleScene {
       drawText(ctx, 'TO BRING UP THE LIGHTS', 240, 134, { color: '#e0d0e0', shadow: '#000', align: 'center' });
       return;
     }
-    drawLogo(ctx, this.t);
-    drawText(ctx, 'HEAVY METAL, SHARP CHEESE', 240, 92, { color: '#fff', outline: '#2a0800', align: 'center' });
+    drawLogo(ctx, 240, 4, this.t);
+    drawText(ctx, 'HARD ROCK, SHARP CHEESE', 240, 108, { color: '#fff', outline: '#2a0800', align: 'center' });
 
     this.options.forEach((opt, i) => {
       const sel = i === this.choice, x = i ? 322 : 150;
@@ -124,8 +106,8 @@ export class SelectScene {
     drawText(ctx, 'CHOOSE YOUR ROCKER', 240, 28, { scale: 3, align: 'center', gradient: TITLE_GRADIENT, outline: '#2a0800' });
     HEROES.forEach((h, i) => {
       const sel = i === this.choice, x = i ? 340 : 140;
-      drawText(ctx, h.name, x, 60 + (sel ? Math.round(Math.sin(this.t * 5)) : 0), { scale: 2, align: 'center', color: sel ? h.color : '#7a6880', outline: '#100610' });
-      h.lines.forEach((line, k) => drawText(ctx, line, x, 79 + k * 10, { align: 'center', color: sel ? '#fff' : '#7a6880', outline: '#100610' }));
+      drawText(ctx, h.name, x, 74 + (sel ? Math.round(Math.sin(this.t * 5)) : 0), { scale: 2, align: 'center', color: sel ? h.color : '#7a6880', outline: '#100610' });
+      h.lines.forEach((line, k) => drawText(ctx, line, x, 92 + k * 10, { align: 'center', color: sel ? '#fff' : '#7a6880', outline: '#100610' }));
     });
     drawText(ctx, 'MOVE: LEFT/RIGHT   JUMP: UP   ATTACK: SPACE (HOLD TO CHARGE)', 240, 244, { color: '#fff', shadow: '#000', align: 'center' });
     drawText(ctx, 'LEFT/RIGHT: CHOOSE   ENTER: ROCK   ESC: BACK   GAMEPADS WELCOME', 240, 258, { color: '#c8b0c0', shadow: '#000', align: 'center' });
