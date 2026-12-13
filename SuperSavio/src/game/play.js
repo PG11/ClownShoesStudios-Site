@@ -107,7 +107,8 @@ export class PlayScene {
     this.players = [];
     const count = this.session.coop ? 2 : 1;
     for (let i = 0; i < count; i++) {
-      const sprites = i === 0 ? this.app.sprites.markio : this.app.sprites.davos;
+      // co-op: Markio and Davos. Solo: whoever was picked.
+      const sprites = this.app.sprites[i === 1 ? 'davos' : (!this.session.coop && this.session.hero) || 'markio'];
       const p = new Player(this, i, sprites, spawn.x + i * 22, spawn.y);
       p.y -= p.h; // feet on the ground
       this.players.push(p);
@@ -632,7 +633,7 @@ export class PlayScene {
     drawText(ctx, 'WORLD ' + this.levelDef.id, 240, 80, { scale: 2, color: '#fff', align: 'center' });
     drawText(ctx, this.levelDef.world, 240, 104, { color: '#ffd040', align: 'center' });
     drawText(ctx, this.levelDef.title, 240, 122, { scale: 2, color: '#ff6040', align: 'center' });
-    const m = this.app.sprites.markio;
+    const m = this.players[0].sprites;
     const frame = m.anims.idle.right[Math.floor(this.phaseT * 12) % m.anims.idle.right.length];
     ctx.drawImage(frame, 200 - m.anchorX, 210 - m.anchorY);
     drawText(ctx, 'x ' + this.session.lives, 236, 186, { scale: 2, color: '#fff', align: 'left' });

@@ -8,6 +8,8 @@ const MUSIC_FILES = {
   intro: { url: 'Assets/music/Intro/Victory Pixel.mp3', gain: 1 },
   level: { url: 'Assets/music/Country/Levelmusic.mp3', gain: 0.9 },
   boss: { url: 'Assets/music/Country/BossBattle.mp3', gain: 1 },
+  jazz: { url: 'Assets/music/Jazz/Jazz.mp3', gain: 0.82 },
+  rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.9 },
 };
 
 // Recorded sound effects. offset skips silence at the start of a file; gain
@@ -105,6 +107,8 @@ export class Audio {
   unlock() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
+      // music that was asked for before the browser would allow it
+      if (this._currentTrack && this._currentTrack.el.paused) this._currentTrack.el.play().catch(() => {});
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -127,6 +131,15 @@ export class Audio {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this._loadSamples();
     if (this._pendingMusic) this.playMusic(this._pendingMusic);
+  }
+
+  // Will the browser let us make a noise yet? Most want a key press or click
+  // on the page first; some allow it straight away on sites you use a lot.
+  async canPlay() {
+    this.unlock();
+    if (!this.ctx) return false;
+    await Promise.race([this.ctx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 300))]);
+    return this.ctx.state === 'running';
   }
 
   // --- low level building blocks -----------------------------------------
@@ -323,6 +336,11 @@ export class Audio {
       case 'door':
         this._tone('triangle', 160, 320, 0.25, 0.2);
         this._powerChord(82, 0.6, 0.14, 0.15);
+        break;
+      case 'cheer':
+        // the crowd goes wild: a swell of filtered noise, and the opening chord
+        for (let i = 0; i < 6; i++) this._noise(1.6, 0.07, i * 0.09, 900 + i * 260, this.sfxBus, 'bandpass');
+        this._powerChord(40, 1.4, 0.4);
         break;
       case 'oneup':
         [76, 79, 88, 84, 86, 91].forEach((n, i) => this._tone('square', midi(n), midi(n), 0.09, 0.1, i * 0.08));

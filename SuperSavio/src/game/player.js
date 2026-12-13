@@ -6,10 +6,10 @@ import { TILE_TYPES } from './tiles.js';
 export class Player {
   constructor(game, index, sprites, x, y) {
     this.game = game;
-    this.index = index; // 0 = Markio, 1 = Davos
+    this.index = index; // 0 = player 1, 1 = player 2
     this.sprites = sprites;
     // Davos throws cheese (Markio fires lightning)
-    this.throwsCheese = index === 1 && !sprites.placeholder;
+    this.throwsCheese = sprites.name === 'davos';
     this.size = sprites.size;
     this.w = Math.round(P.width * this.size);
     this.h = Math.round(P.height * this.size);

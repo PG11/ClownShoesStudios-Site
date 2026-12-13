@@ -9,7 +9,8 @@ import { buildTileArt, buildThemeTiles } from './game/tiles.js';
 import { buildEntityArt, loadEnemySprites } from './game/entities.js';
 import { Background } from './game/background.js';
 import { PlayScene } from './game/play.js';
-import { TitleScene, StoryScene, LevelClearScene } from './game/scenes.js';
+import { TitleScene, SelectScene, StoryScene, LevelClearScene } from './game/scenes.js';
+import { Stage } from './game/stage.js';
 import level1_1 from './levels/level1-1.js';
 import level1_2 from './levels/level1-2.js';
 import level2_1 from './levels/level2-1.js';
@@ -48,19 +49,25 @@ const app = {
     return (this.backgrounds[name] = this.backgrounds[name] || new Background(name));
   },
 
-  showTitle() {
+  // lightsOut: wait in the dark for a key press, because the browser won't let
+  // the music start without one.
+  showTitle(lightsOut = false) {
     this.audio.stopLoops();
     this.input.coop = false;
-    this.scene = new TitleScene(this);
-    if (this.audio.ctx) this.audio.playMusic('title');
+    this.scene = new TitleScene(this, lightsOut);
+    if (!lightsOut) this.audio.playMusic('title');
   },
-  showStory(coop) {
+  showSelect() {
+    this.scene = new SelectScene(this);
+  },
+  // hero: who a lone player is playing as, 'markio' or 'davos'
+  showStory(coop, hero = 'markio') {
     this.audio.playMusic('intro');
-    this.scene = new StoryScene(this, coop);
+    this.scene = new StoryScene(this, coop, hero);
   },
-  startGame(coop) {
+  startGame(coop, hero = 'markio') {
     this.input.coop = coop;
-    const session = { coop, score: 0, picks: 0, lives: START_LIVES, checkpoint: null };
+    const session = { coop, hero, score: 0, picks: 0, lives: START_LIVES, checkpoint: null };
     this.startLevel(START_LEVEL, session);
   },
   startLevel(levelDef, session) {
@@ -98,12 +105,16 @@ async function boot() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   drawText(ctx, 'LOADING...', VIEW_W / 2, VIEW_H / 2, { color: '#ffd040', align: 'center' });
+  const soundAllowed = app.audio.canPlay();
   app.sprites = await loadPlayers();
   app.tileArt = buildTileArt();
   app.tileSets = { country: app.tileArt, jazz: buildThemeTiles('jazz'), rap: buildThemeTiles('rap') };
   buildEntityArt();
   await loadEnemySprites();
-  app.showTitle();
+  app.stage = new Stage(app);
+  app.showTitle(!(await soundAllowed));
+  // Sound has to be switched on from inside a real key press or click.
+  for (const type of ['keydown', 'pointerdown', 'touchend']) window.addEventListener(type, () => app.audio.unlock());
 
   let last = performance.now();
   let acc = 0;

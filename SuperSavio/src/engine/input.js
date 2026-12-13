@@ -29,6 +29,9 @@ const COOP = [MARKIO_KEYS, DAVOS_KEYS];
 const MENU = {
   up: ['ArrowUp', 'KeyW'],
   down: ['ArrowDown', 'KeyS'],
+  left: ['ArrowLeft', 'KeyA'],
+  right: ['ArrowRight', 'KeyD'],
+  back: ['Escape', 'Backspace'],
   confirm: ['Enter', 'Space'],
   pause: ['Escape', 'KeyP', 'Enter'],
   mute: ['KeyM'],
@@ -63,6 +66,7 @@ export class Input {
       this.tapped.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
+    window.addEventListener('pointerdown', () => (this._sawKey = true));
     window.addEventListener('blur', () => this.down.clear());
   }
 
@@ -86,6 +90,7 @@ export class Input {
       jump: b(0),
       attack: b(1) || b(2) || b(5) || b(7),
       start: b(9) || b(8),
+      back: b(1), // B / Circle, in menus
     };
   }
 
@@ -117,6 +122,9 @@ export class Input {
     const held = {
       up: this._keys(MENU.up) || pad0.up || pad1.up,
       down: this._keys(MENU.down) || pad0.down || pad1.down,
+      left: this._keys(MENU.left) || pad0.left || pad1.left,
+      right: this._keys(MENU.right) || pad0.right || pad1.right,
+      back: this._keys(MENU.back) || pad0.back || pad1.back,
       confirm: this._keys(MENU.confirm) || pad0.jump || pad1.jump || pad0.start || pad1.start,
       pause: this._keys(MENU.pause) || pad0.start || pad1.start,
       mute: this._keys(MENU.mute),

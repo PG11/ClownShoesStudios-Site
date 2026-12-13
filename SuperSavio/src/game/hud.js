@@ -35,7 +35,8 @@ export class Hud {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.fillRect(0, 0, 480, 20);
 
-    drawText(ctx, 'MARKIO' + (g.players.length > 1 ? ' & DAVOS' : ''), 6, 3, { color: '#ff6040', shadow: true });
+    const solo = g.players[0].sprites.name;
+    drawText(ctx, g.players.length > 1 ? 'MARKIO & DAVOS' : solo, 6, 3, { color: solo === 'davos' ? '#40c0ff' : '#ff6040', shadow: true });
     drawText(ctx, String(s.score).padStart(7, '0'), 6, 12, { color: '#fff', shadow: true });
 
     ctx.drawImage(PICK, 150, 5);
