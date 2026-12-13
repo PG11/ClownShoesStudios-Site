@@ -18,11 +18,13 @@ import { Shockwave } from './boss.js';
 //   windup     pose + seconds before firing;  fire: pose + seconds after
 //   cooldown   seconds before any attack again
 //   shoot      what it fires (see SHOTS below)
+//   sound      played as it fires. Attacks without one are silent, waiting for a
+//              recording: see docs/SFX_LIST.md
 export const MUSICIANS = {
   // --- World 2: Smoky Lounge City
   sax: {
     w: 18, h: 40, walk: 26,
-    attacks: [{ min: 0, max: 210, windup: ['play', 0.45], fire: ['notes', 0.45], cooldown: 2.6, shoot: 'noteWave' }],
+    attacks: [{ min: 0, max: 210, windup: ['play', 0.45], fire: ['notes', 0.45], cooldown: 2.6, shoot: 'noteWave', sound: 'throw' }],
   },
   trumpet: {
     w: 18, h: 40, walk: 16,
@@ -34,7 +36,7 @@ export const MUSICIANS = {
   },
   drummer: {
     w: 20, h: 40, walk: 18,
-    attacks: [{ min: 0, max: 240, both: true, windup: ['drum', 0.35], fire: ['cymbal', 0.35], cooldown: 2.8, shoot: 'cymbal' }],
+    attacks: [{ min: 0, max: 240, both: true, windup: ['drum', 0.35], fire: ['cymbal', 0.35], cooldown: 2.8, shoot: 'cymbal', sound: 'throw' }],
   },
   crooner: {
     w: 18, h: 42, walk: 24,
@@ -63,7 +65,7 @@ export const MUSICIANS = {
   },
   tagger: {
     w: 18, h: 40, walk: 22,
-    attacks: [{ min: 0, max: 100, windup: ['spray', 0.35], fire: ['cloud', 0.6], cooldown: 2.6, shoot: 'paint' }],
+    attacks: [{ min: 0, max: 100, windup: ['spray', 0.35], fire: ['cloud', 0.6], cooldown: 2.6, shoot: 'paint', sound: 'fuse' }],
   },
 };
 
@@ -82,8 +84,6 @@ const SHOTS = {
   shout: (e) => e.game.spawn(new ShoutBolt(e.game, e.cx + e.facing * sized(16), e.y + sized(12), e.facing)),
   paint: (e) => e.game.spawn(new PaintCloud(e.game, e.cx + e.facing * sized(22), e.y + sized(14), e.facing)),
 };
-
-const SHOT_SOUND = { noteWave: 'throw', ring: 'shot', croon: 'shot', cymbal: 'throw', shout: 'shot', paint: 'fuse', quake: null };
 
 // ---------------------------------------------------------------------------
 // The enemy
@@ -161,8 +161,7 @@ export class Musician extends Enemy {
       this.pose = this.attack.windup[0];
       if (this.stateT >= this.attack.windup[1]) {
         SHOTS[this.attack.shoot](this);
-        const snd = SHOT_SOUND[this.attack.shoot];
-        if (snd) this.game.audio.play(snd);
+        if (this.attack.sound) this.game.audio.play(this.attack.sound);
         this.setState('fire');
       }
     } else if (this.state === 'fire') {

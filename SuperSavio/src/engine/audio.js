@@ -221,10 +221,6 @@ export class Audio {
       case 'bump':
         this._tone('triangle', 180, 90, 0.1, 0.35);
         break;
-      case 'chord':
-        this._powerChord(40, 0.32, 0.35);
-        this._noise(0.12, 0.12, 0, 6000, this.sfxBus, 'highpass');
-        break;
       case 'shot':
         this._powerChord(47, 0.14, 0.26);
         this._tone('square', 1400, 500, 0.1, 0.06);

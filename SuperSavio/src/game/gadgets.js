@@ -372,7 +372,7 @@ class PianoFloor {
       this.lit = [];
       return;
     }
-    const was = this.blasting, mad = this.game.boss.enraged;
+    const mad = this.game.boss.enraged;
     this.t += dt;
     if (!this.lit.length && this.t > (mad ? 2.2 : 3.2)) {
       // always the key you're on, plus others at random
@@ -382,9 +382,7 @@ class PianoFloor {
       while (pick.size < (mad ? 3 : 2)) pick.add(Math.floor(Math.random() * this.n));
       this.lit = [...pick];
       this.t = 0;
-      this.game.audio.play('select');
-    } else if (this.blasting && !was) {
-      this.game.audio.play('chord');
+      this.game.audio.play('select'); // the blast itself is silent for now: see docs/SFX_LIST.md
     } else if (this.lit.length && this.t > 1.9) {
       this.lit = [];
       this.t = 0;

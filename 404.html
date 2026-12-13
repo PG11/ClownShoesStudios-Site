@@ -2,6 +2,11 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script>
+// Any other spelling of /SuperSavio (the address is case sensitive)
+var first = location.pathname.split('/')[1];
+if (/^supersavio$/i.test(first) && first !== 'SuperSavio') location.replace('/SuperSavio/' + location.search);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found | Clown Shoes Studios</title>
 <link rel="icon" href="/img/favicon.png">
