@@ -9,6 +9,7 @@ const MUSIC_FILES = {
   level: { url: 'Assets/music/Country/Levelmusic.mp3', gain: 0.9 },
   boss: { url: 'Assets/music/Country/BossBattle.mp3', gain: 1 },
   jazz: { url: 'Assets/music/Jazz/jazz.mp3', gain: 0.9 },
+  jazzboss: { url: 'Assets/music/Jazz/Bossbattle.mp3', gain: 0.95 },
   rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.82 },
 };
 
@@ -549,26 +550,9 @@ export class Audio {
 // designed for, so they get their own level on top of the music bus.
 const FILE_MUSIC_GAIN = 1.4;
 
-// Placeholder tunes (original) for the two boss fights with no recording yet.
-// Add a file for either name to MUSIC_FILES to replace it.
+// A placeholder tune (original) for the boss fight with no recording yet.
+// Add a file for it to MUSIC_FILES to replace it.
 const SONGS = {
-  // "Clockwork Showdown": fast minor bass ostinato for the piano robot.
-  jazzboss: (() => {
-    const bar = [38, null, 38, 50, null, 38, 48, null, 38, null, 46, null, 45, 44, 43, 42];
-    const bass = [...bar, ...bar, ...bar.map((n) => (n ? n + 5 : n)), ...bar.map((n) => (n ? n + 7 : n))];
-    const lead = Array(64).fill(null);
-    [[0, 74], [2, 77], [4, 81], [6, 80], [8, 77], [16, 74], [18, 77], [20, 81], [22, 84], [24, 82], [32, 79], [34, 82], [36, 86], [40, 84], [48, 81], [50, 84], [52, 88], [56, 86]].forEach(([i, n]) => (lead[i] = n));
-    return {
-      bpm: 168,
-      length: 64,
-      guitar: [],
-      bass,
-      lead,
-      kick: 'x---x---x---x---',
-      snare: '----x-------x-xx',
-      hat: 'x-xxx-xxx-xxx-xx',
-    };
-  })(),
   // "Spindeck Showdown": heavier beat with power-chord stabs for the DJ.
   rapboss: (() => {
     const g = Array(64).fill(null);
