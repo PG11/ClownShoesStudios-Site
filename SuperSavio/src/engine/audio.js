@@ -11,6 +11,7 @@ const MUSIC_FILES = {
   jazz: { url: 'Assets/music/Jazz/jazz.mp3', gain: 0.9 },
   jazzboss: { url: 'Assets/music/Jazz/Bossbattle.mp3', gain: 0.95 },
   rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.82 },
+  rapboss: { url: 'Assets/music/rap/bossbattle.mp3', gain: 0.86 },
 };
 
 const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -560,23 +561,6 @@ export class Audio {
 // designed for, so they get their own level on top of the music bus.
 const FILE_MUSIC_GAIN = 1.4;
 
-// A placeholder tune (original) for the boss fight with no recording yet.
-// Add a file for it to MUSIC_FILES to replace it.
-const SONGS = {
-  // "Spindeck Showdown": heavier beat with power-chord stabs for the DJ.
-  rapboss: (() => {
-    const g = Array(64).fill(null);
-    [[0, 45], [3, 45], [6, 48], [16, 43], [19, 43], [22, 46], [32, 45], [35, 45], [38, 48], [48, 41], [51, 43], [54, 44]].forEach(([i, n]) => (g[i] = n));
-    const bass = g.map((n) => (n ? n - 12 : null));
-    return {
-      bpm: 100,
-      length: 64,
-      guitar: g,
-      bass,
-      lead: [],
-      kick: 'x-x---x-x-x---x-',
-      snare: '----x-------x--x',
-      hat: 'xxxxxxxxxxxxxxxx',
-    };
-  })(),
-};
+// Synth tunes for any track without a recording (none at the moment): bpm,
+// length and per-16th-note lanes (kick, snare, hat, guitar, bass, lead).
+const SONGS = {};
