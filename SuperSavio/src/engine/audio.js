@@ -301,6 +301,52 @@ export class Audio {
         this._tone('sawtooth', 220, 40, 1.2, 0.35);
         this._tone('sine', 110, 30, 1.0, 0.6);
         break;
+      // --- enemy attacks that had no sound (see docs/SFX_LIST.md)
+      case 'trumpet':
+        // a brassy blare that bends up
+        [70, 74, 77].forEach((n) => this._tone('sawtooth', midi(n - 1), midi(n), 0.3, 0.06));
+        this._tone('square', midi(82), midi(82), 0.12, 0.03, 0.05);
+        break;
+      case 'croon':
+        // a smooth, wobbling "ooo"
+        [0, 0.12, 0.24, 0.36].forEach((w, i) => this._tone('triangle', midi(64 + (i % 2)), midi(64 + ((i + 1) % 2)), 0.14, 0.12, w));
+        this._tone('sine', midi(52), midi(52), 0.5, 0.08);
+        break;
+      case 'boombox':
+        // a speaker thump and a buzzing chord
+        this._tone('sine', 110, 40, 0.3, 0.6);
+        this._tone('square', midi(45), midi(45), 0.25, 0.05);
+        this._tone('square', midi(52), midi(52), 0.25, 0.04);
+        this._noise(0.08, 0.2, 0, 2500);
+        break;
+      case 'mcshout':
+        // "HEY!": a gruff burst falling in pitch
+        this._noise(0.22, 0.3, 0, 1400, this.sfxBus, 'bandpass');
+        this._tone('sawtooth', 320, 170, 0.22, 0.1);
+        this._tone('square', 480, 250, 0.18, 0.05);
+        break;
+      case 'beat':
+        // boots and cats: kick, hi-hat, snare
+        this._tone('sine', 150, 45, 0.15, 0.6);
+        this._noise(0.04, 0.15, 0.1, 7000, this.sfxBus, 'highpass');
+        this._noise(0.12, 0.3, 0.2, 2500, this.sfxBus, 'bandpass');
+        this._tone('triangle', 220, 160, 0.08, 0.2, 0.2);
+        break;
+      case 'spin':
+        // a whooshing spin
+        for (let i = 0; i < 5; i++) this._noise(0.16, 0.16, i * 0.17, 1200 + (i % 2) * 1400, this.sfxBus, 'bandpass');
+        this._tone('triangle', 300, 700, 0.8, 0.05);
+        break;
+      case 'keyblast':
+        // the lit piano keys go off: a crashing cluster
+        [48, 51, 54, 57, 60, 61].forEach((n) => this._tone('triangle', midi(n), midi(n), 0.6, 0.09));
+        this._noise(0.3, 0.2, 0, 1800);
+        break;
+      case 'block':
+        // a shot bounces off: a metallic ping
+        this._tone('square', 1800, 1500, 0.08, 0.06);
+        this._tone('triangle', 2600, 2300, 0.15, 0.08);
+        break;
       case 'grunt':
         this._tone('square', 140, 90, 0.15, 0.1);
         break;

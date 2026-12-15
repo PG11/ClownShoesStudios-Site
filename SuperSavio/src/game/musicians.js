@@ -18,6 +18,8 @@ import { Shockwave } from './boss.js';
 //   windup     pose + seconds before firing;  fire: pose + seconds after
 //   cooldown   seconds before any attack again
 //   shoot      what it fires (see SHOTS below)
+//   armour     'front': shots from the front bounce off.  'light': only charged
+//              shots hurt (stomps still work)
 //   sound      played as it fires. Attacks without one are silent, waiting for a
 //              recording: see docs/SFX_LIST.md
 export const MUSICIANS = {
@@ -28,10 +30,11 @@ export const MUSICIANS = {
   },
   trumpet: {
     w: 18, h: 40, walk: 16,
-    attacks: [{ min: 0, max: 250, both: true, windup: ['raise', 0.5], fire: ['rings', 0.35], cooldown: 2.4, shoot: 'ring' }],
+    attacks: [{ min: 0, max: 250, both: true, windup: ['raise', 0.5], fire: ['rings', 0.35], cooldown: 2.4, shoot: 'ring', sound: 'trumpet' }],
   },
   bass: {
     w: 22, h: 40, walk: 22,
+    armour: 'front', // the bass is a shield: shoot him from behind, or stomp him
     attacks: [{ min: 0, max: 80, both: true, windup: ['lift', 0.55], fire: ['smash', 0.45], cooldown: 2.6, shoot: 'quake' }],
   },
   drummer: {
@@ -40,19 +43,20 @@ export const MUSICIANS = {
   },
   crooner: {
     w: 18, h: 42, walk: 24,
-    attacks: [{ min: 0, max: 130, windup: ['lean', 0.4], fire: ['sing', 0.5], cooldown: 2.2, shoot: 'croon' }],
+    attacks: [{ min: 0, max: 130, windup: ['lean', 0.4], fire: ['sing', 0.5], cooldown: 2.2, shoot: 'croon', sound: 'croon' }],
   },
   // --- World 3: Beat Block
   boombox: {
     w: 20, h: 40, walk: 24,
-    attacks: [{ min: 0, max: 230, windup: ['aim', 0.45], fire: ['blast', 0.4], cooldown: 2.6, shoot: 'ring' }],
+    attacks: [{ min: 0, max: 230, windup: ['aim', 0.45], fire: ['blast', 0.4], cooldown: 2.6, shoot: 'ring', sound: 'boombox' }],
   },
   mc: {
     w: 18, h: 40, walk: 30,
-    attacks: [{ min: 0, max: 160, windup: ['hype', 0.4], fire: ['shout', 0.35], cooldown: 2.0, shoot: 'shout' }],
+    attacks: [{ min: 0, max: 160, windup: ['hype', 0.4], fire: ['shout', 0.35], cooldown: 2.0, shoot: 'shout', sound: 'mcshout' }],
   },
   breaker: {
     w: 20, h: 38, walk: 40,
+    armour: 'light', // too quick for a Riff Shot or cheese wedge: stomp him, or use a charged shot
     // spins at you on his head: too fast to stomp while spinning
     spin: { min: 0, max: 170, speed: 150, time: 1.3, rest: 1.0, poses: ['headspin', 'handstand'] },
   },
@@ -60,7 +64,7 @@ export const MUSICIANS = {
     w: 18, h: 40, walk: 16,
     attacks: [
       { min: 0, max: 90, both: true, windup: ['crouch', 0.5], fire: ['quake', 0.45], cooldown: 2.6, shoot: 'quake' },
-      { min: 90, max: 230, windup: ['crouch', 0.4], fire: ['beat', 0.4], cooldown: 2.6, shoot: 'ring' },
+      { min: 90, max: 230, windup: ['crouch', 0.4], fire: ['beat', 0.4], cooldown: 2.6, shoot: 'ring', sound: 'beat' },
     ],
   },
   tagger: {
@@ -100,6 +104,7 @@ export class Musician extends Enemy {
     this.stateT = 0;
     this.cooldown = 1 + Math.random() * 1.5;
     this.attack = null;
+    this.armour = cfg.armour || null;
   }
 
   get stompable() {
@@ -146,7 +151,10 @@ export class Musician extends Enemy {
       if (this.cooldown <= 0) {
         if (cfg.spin) {
           const p = this.playerAhead(cfg.spin.max, 40);
-          if (p) this.setState('spin');
+          if (p) {
+            this.setState('spin');
+            this.game.audio.play('spin');
+          }
         } else {
           const a = this.chooseAttack();
           if (a) {

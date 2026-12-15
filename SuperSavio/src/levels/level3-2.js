@@ -19,8 +19,8 @@ export default {
   chunks: [
     // --- Roof run, with live cables
     [
-      '.......................oLo',
-      '......................-----',
+      '',
+      '',
       '',
       '',
       '........=2=',
@@ -48,9 +48,13 @@ export default {
         { t: 'swing', x: 30, y: 3, len: 8.5, angle: 42, time: 3.4 },
       ],
     },
-    // --- Checkpoint
+    // --- Checkpoint. Still got the boots? An extra life up high
     [
-      '......3',
+      '..oLo',
+      '.-----',
+      '',
+      '',
+      '...............3',
       '',
       '',
       '',

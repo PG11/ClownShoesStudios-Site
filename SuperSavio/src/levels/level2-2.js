@@ -19,8 +19,8 @@ export default {
   chunks: [
     // --- The back door, with steam pipes
     [
-      '.......................oLo',
-      '......................-----',
+      '',
+      '',
       '',
       '',
       '........=2=',
@@ -49,10 +49,15 @@ export default {
         { t: 'wheel', x: 20, y: 10, r: 4, n: 4, w: 3, time: 12 },
       ],
     },
-    // --- Checkpoint by the stage door, under a mirror ball
+    // --- Checkpoint by the stage door, under a mirror ball. Still got the
+    //     boots? An extra life up high
     {
       rows: [
-        '......3',
+        '..oLo',
+        '.-----',
+        '',
+        '',
+        '................3',
         '',
         '',
         '',

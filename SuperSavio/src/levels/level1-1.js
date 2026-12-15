@@ -133,12 +133,13 @@ export default {
       '..C...........z.###########.b',
       '##############################',
     ],
-    // --- The double jump boots, and a backstage door only they can reach
+    // --- The double jump boots. Keep them (don't get hit!) for the backstage
+    //     door near the end
     {
       rows: [
         '...........................',
         '..............ooo',
-        '.............-----......=======',
+        '.............-----',
         '',
         '',
         '....2',
@@ -148,7 +149,6 @@ export default {
         '..s.....ff...................c',
         '####################################',
       ],
-      things: [{ t: 'door', x: 27, y: 5, to: 'bonus' }],
     },
     // --- Gusty canyon: the wind's behind you, so mind you don't overshoot
     {
@@ -235,15 +235,22 @@ export default {
         { t: 'swing', x: 28, y: 4, len: 7.5, angle: 45, time: 3.4 },
       ],
     },
-    // --- High Voltage! Run straight through the lot of them
-    [
-      '.....4',
-      '',
-      '',
-      '',
-      '.............w....b....z...t',
-      '####################################',
-    ],
+    // --- High Voltage! Run straight through the lot of them. Still got the
+    //     boots? The backstage door is up on the ledge.
+    {
+      rows: [
+        '.......................=======',
+        '',
+        '',
+        '.....4',
+        '',
+        '',
+        '',
+        '.............w....b....z...t',
+        '####################################',
+      ],
+      things: [{ t: 'door', x: 25, y: 5, to: 'bonus' }],
+    },
     // --- Final stairs and the finish flag
     [
       '.........#',

@@ -285,6 +285,12 @@ export class Player {
     if (this.invuln > 0 || this.voltT > 0 || this.state !== 'normal') return;
     this.hp -= 1;
     this.game.hud.flashHp(this.index);
+    const s = this.game.session;
+    if (s.boots) {
+      // a hit knocks the double jump boots off (both brothers share them)
+      s.boots = false;
+      this.game.effects.text('BOOTS LOST!', this.cx, this.y - 12, '#ff6040');
+    }
     if (this.hp <= 0) return this.die();
     this.invuln = P.invulnTime;
     this.vy = -240;

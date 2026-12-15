@@ -471,6 +471,10 @@ export class DJ extends Boss {
           this.pose = 'scratch';
           break;
         }
+        if (!this.thrown) {
+          this.thrown = true; // (reset by nextMove)
+          this.game.audio.play('spin');
+        }
         this.facing = this.dir;
         const res = this.move(dt, fast ? 250 : 205);
         this.pose = 'spin';

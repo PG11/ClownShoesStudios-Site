@@ -15,10 +15,10 @@ export default {
   artefact: 'cap',
   arenaBackground: 'rodeo', // the crowd appears in a flash when the gate shuts
   chunks: [
-    // --- The trail to the rodeo, with a high shelf for anyone with the boots
+    // --- The trail to the rodeo, and the double jump boots
     [
-      '....................oLo',
-      '...................-----',
+      '',
+      '',
       '',
       '',
       '........=2=',
@@ -45,9 +45,13 @@ export default {
         { t: 'move', x: 23, y: 12, w: 3, dx: 3, time: 4, phase: 0.5 },
       ],
     },
-    // --- Checkpoint outside the ring
+    // --- Checkpoint outside the ring. Still got the boots? An extra life up high
     [
-      '......3',
+      '..oLo',
+      '.-----',
+      '',
+      '',
+      '...............3',
       '',
       '',
       '',

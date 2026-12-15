@@ -156,6 +156,9 @@ export class Enemy {
     this.stompable = true;
     this.lastHitId = -1;
     this.flashT = 0;
+    this.hitsLeft = 1; // tougher enemies take more than one hit
+    this.armour = null; // see hit()
+    this.reelT = 0; // reeling from a hit: can't hurt or be hurt
     this.t = 0;
     // sprite-sheet enemies
     this.kind = null; // row name in enemies.json
@@ -167,12 +170,13 @@ export class Enemy {
     return this.x + this.w / 2;
   }
   get harmful() {
-    return !this.dying && this.active;
+    return !this.dying && this.active && !(this.reelT > 0);
   }
 
   update(dt) {
     this.t += dt;
     if (this.flashT > 0) this.flashT -= dt;
+    if (this.reelT > 0) this.reelT -= dt;
     if (this.dying) {
       this.dyingT += dt;
       if (this.dying === 'knock') {
@@ -232,6 +236,39 @@ export class Enemy {
     const p = this.game.nearestPlayer(this.cx);
     if (p) this.facing = p.cx < this.cx ? -1 : 1;
     return p;
+  }
+
+  // Every attack on an enemy comes through here. how: 'stomp', 'shot', 'big'
+  // (a charged shot), 'bump' (from under a block) or 'volt'. dir: the way the
+  // shot was going. Returns false if it bounced off.
+  hit(how, dir, player) {
+    if (how !== 'volt') {
+      const shot = how === 'shot' || how === 'big';
+      const shielded = this.armour === 'front' && shot && dir === -this.facing;
+      if (shielded || (this.armour === 'light' && how === 'shot')) {
+        this.game.audio.play('block');
+        this.game.effects.sparks(this.cx - dir * 6, this.y + this.h / 2, 6, '#ffffff');
+        return false;
+      }
+      this.hitsLeft -= how === 'big' ? 2 : 1;
+      if (this.hitsLeft > 0) {
+        this.reel(how === 'stomp' ? (player && player.cx < this.cx ? 1 : -1) : dir, player);
+        return true;
+      }
+    }
+    if (how === 'stomp') this.stomp(player);
+    else this.zap(dir, player, { big: how === 'big' }); // bosses take more from a charged shot
+    return true;
+  }
+
+  // Hurt but not out: flash, stagger back a step, and catch his breath.
+  reel(dir, player) {
+    this.flashT = 0.2;
+    this.reelT = 0.5;
+    this.game.level.nudge(this, dir * 8);
+    this.game.audio.play(player && player.throwsCheese ? 'splat' : 'stomp');
+    this.game.effects.sparks(this.cx, this.y + this.h / 3, 8, '#ffd040');
+    this.game.addScore(SCORE.stomp / 2, this.cx, this.y, player);
   }
 
   stomp(player) {
@@ -396,6 +433,7 @@ export class SaloonBrawler extends Enemy {
     super(game, x, y, sized(20), sized(38));
     this.kind = 'brawler';
     this.downPose = 'ko';
+    this.hitsLeft = 3; // a charged shot counts as two
     this.state = 'idle';
     this.stateT = 0;
   }
@@ -436,6 +474,12 @@ export class SaloonBrawler extends Enemy {
   setState(s) {
     this.state = s;
     this.stateT = 0;
+  }
+  // Hit but still standing: he turns on whoever did it, and comes straight back.
+  reel(dir, player) {
+    super.reel(dir, player);
+    if (player) this.facing = player.cx < this.cx ? -1 : 1;
+    this.setState('windup');
   }
 }
 

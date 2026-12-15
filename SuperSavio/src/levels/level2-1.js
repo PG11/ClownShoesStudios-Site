@@ -100,11 +100,11 @@ export default {
       '.....C.......h.......l',
       '##############################',
     ],
-    // --- The double jump boots, and the stage door they're for
+    // --- The double jump boots. Keep them for the stage door near the end
     {
       rows: [
         '...............ooo',
-        '..............-----......=======',
+        '..............-----',
         '',
         '',
         '....2',
@@ -114,7 +114,6 @@ export default {
         '..l.............h............l',
         '####################################',
       ],
-      things: [{ t: 'door', x: 28, y: 5, to: 'bonus' }],
     },
     // --- Mirror balls: ride under the first, dash under the second
     {
@@ -172,15 +171,21 @@ export default {
       '.C.........................D',
       '####iiiiii....iiii....##########',
     ],
-    // --- High Voltage! The whole band in a row
-    [
-      '.....4',
-      '',
-      '',
-      '',
-      '..l..........S....V....Q....D...l',
-      '####################################',
-    ],
+    // --- High Voltage! The whole band in a row, and the stage door up above
+    {
+      rows: [
+        '.......................=======',
+        '',
+        '',
+        '.....4',
+        '',
+        '',
+        '',
+        '..l..........S....V....Q....D...l',
+        '####################################',
+      ],
+      things: [{ t: 'door', x: 25, y: 5, to: 'bonus' }],
+    },
     // --- Last stretch and the finish flag
     [
       '..........o.o.o',

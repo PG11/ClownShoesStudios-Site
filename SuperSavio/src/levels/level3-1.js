@@ -112,11 +112,11 @@ export default {
       '.....C......h',
       '##############################',
     ],
-    // --- The boots are past the stage door this time: double back for it
+    // --- The double jump boots. Keep them across the rooftops for the door
     {
       rows: [
         '...............ooo',
-        '.....=======..-----',
+        '..............-----',
         '',
         '',
         '...........................2',
@@ -126,7 +126,6 @@ export default {
         '..l...............h..............h',
         '####################################',
       ],
-      things: [{ t: 'door', x: 8, y: 5, to: 'bonus' }],
     },
     // --- Stacked air-con units and a crew
     [
@@ -172,16 +171,21 @@ export default {
       ],
       things: [{ t: 'wind', x: 6, y: 0, w: 18, h: 14, force: -35 }],
     },
-    // --- Live cables on the roof
-    [
-      '............???',
-      '',
-      '',
-      '',
-      '',
-      '..h...u....u....u.......M',
-      '##############################',
-    ],
+    // --- Live cables on the roof, and the stage door on the water tank
+    {
+      rows: [
+        '.................=======',
+        '',
+        '..???',
+        '',
+        '',
+        '',
+        '',
+        '..h...u....u....u.......M',
+        '##############################',
+      ],
+      things: [{ t: 'door', x: 20, y: 5, to: 'bonus' }],
+    },
     // --- High Voltage! The whole crew in a row
     [
       '.....4',

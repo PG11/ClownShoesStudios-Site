@@ -235,7 +235,7 @@ export class PlayScene {
     for (const e of this.entities) {
       if (!e.harmful) continue;
       const onTop = Math.abs(e.y + e.h - ty * TILE) < 3 && e.x + e.w > tx * TILE && e.x < (tx + 1) * TILE;
-      if (onTop) e.zap(e.cx < player.cx ? -1 : 1, player);
+      if (onTop) e.hit('bump', e.cx < player.cx ? -1 : 1, player);
     }
   }
 
@@ -457,7 +457,7 @@ export class PlayScene {
         const feet = p.y + p.h;
         const falling = p.prevVy > 0 || p.vy > 0;
         if (e.stompable && falling && feet - e.y < 12) {
-          e.stomp(p);
+          e.hit('stomp', 0, p);
           p.bounce(this.app.input.players[p.index].jump);
           p.y = e.y - p.h;
         } else if (p.voltT > 0 && !e.boss) {
@@ -520,8 +520,8 @@ export class PlayScene {
         if (s.dead) break;
         if (e.harmful && e.lastHitId !== s.id && overlap(s, e)) {
           e.lastHitId = s.id;
-          e.zap(s.dir, s.owner, s);
-          if (!s.pierce) s.burst();
+          const took = e.hit(s.big ? 'big' : 'shot', s.dir, s.owner);
+          if (!s.pierce || !took) s.burst();
         }
       }
       for (const n of this.shots) {
