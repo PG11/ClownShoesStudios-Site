@@ -343,6 +343,12 @@ export class Audio {
         [48, 51, 54, 57, 60, 61].forEach((n) => this._tone('triangle', midi(n), midi(n), 0.6, 0.09));
         this._noise(0.3, 0.2, 0, 1800);
         break;
+      case 'thunder':
+        // a crack, then a long rumble
+        this._noise(0.15, 0.3, 0, 5000, this.sfxBus, 'highpass');
+        this._noise(1.8, 0.45, 0.05, 320);
+        this._tone('sine', 70, 30, 1.6, 0.35, 0.05);
+        break;
       case 'keyswarn':
         // Maestro Mechano is about to fire piano keys: a rising trill
         [72, 76, 79, 84, 88].forEach((n, i) => this._tone('triangle', midi(n), midi(n), 0.12, 0.1, i * 0.07));

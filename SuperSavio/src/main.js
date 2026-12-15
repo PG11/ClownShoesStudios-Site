@@ -2,6 +2,7 @@
 
 import { VIEW_W, VIEW_H, STEP, START_LIVES } from './config.js';
 import { Input } from './engine/input.js';
+import { EndingScene } from './game/ending.js';
 import { Touch } from './engine/touch.js';
 import { Audio } from './engine/audio.js';
 import { loadPlayers } from './engine/sprites.js';
@@ -87,6 +88,13 @@ const app = {
     this.audio.stopMusic();
     this.scene = new LevelClearScene(this, levelDef, session);
   },
+  // All three artefacts back: the ending and credits.
+  showEnding() {
+    this.audio.stopLoops();
+    this.input.coop = false;
+    this.audio.playMusic('intro');
+    this.scene = new EndingScene(this);
+  },
   isLastLevel(levelDef) {
     return LEVELS.indexOf(levelDef) === LEVELS.length - 1;
   },
@@ -94,7 +102,7 @@ const app = {
     const next = LEVELS[LEVELS.indexOf(levelDef) + 1];
     session.checkpoint = null;
     if (next) this.startLevel(next, session);
-    else this.showTitle();
+    else this.showEnding();
   },
 };
 window.app = app; // handy for debugging in the browser console
@@ -120,7 +128,23 @@ async function boot() {
   await loadEnemySprites();
   app.stage = new Stage(app);
   prepareLogo();
-  app.showTitle(!(await soundAllowed));
+  // ?ending jumps straight to the ending and credits.
+  if (new URLSearchParams(location.search).has('ending')) {
+    if (await soundAllowed) app.showEnding();
+    else {
+      // the browser wants a click or key press before it plays music
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      drawText(ctx, 'CLICK OR PRESS A KEY FOR THE ENDING', VIEW_W / 2, VIEW_H / 2, { color: '#ffd040', align: 'center' });
+      app.scene = { update() {}, draw() {} };
+      const go = () => {
+        for (const type of ['keydown', 'pointerdown']) window.removeEventListener(type, go);
+        setTimeout(() => app.showEnding());
+      };
+      for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, go);
+    }
+  }
+  else app.showTitle(!(await soundAllowed));
   // Sound has to be switched on from inside a real key press or click.
   for (const type of ['keydown', 'pointerdown', 'touchend']) window.addEventListener(type, () => app.audio.unlock());
   window.addEventListener('touchend', () => app.audio.prime());

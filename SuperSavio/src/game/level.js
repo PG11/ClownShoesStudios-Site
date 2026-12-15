@@ -263,7 +263,7 @@ export class Level {
           img = art['?'][ampFrame];
         } else if (ch === '<' || ch === '>') {
           const f = Math.floor(time * 10) % 8;
-          img = art.belt[ch === '>' ? f : 7 - f];
+          img = (ch === '>' ? art.belt : art.beltLeft)[f];
         } else {
           img = art[ch];
         }

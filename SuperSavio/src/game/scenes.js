@@ -289,8 +289,8 @@ export class LevelClearScene {
       drawMetal(ctx, ARTEFACT_NAMES[art] + ' IS BACK WHERE IT BELONGS!', 240, 184, { size: 12 });
     }
     if (this.app.isLastLevel(this.levelDef)) {
-      drawMetal(ctx, 'ALL THREE ARTEFACTS RECOVERED! ROCK IS SAVED!', 240, 203, { size: 11, metal: 'blue' });
-      drawMetal(ctx, 'MORE LEVELS COMING SOON... KEEP ROCKING!', 240, 220, { size: 10, metal: 'blue' });
+      drawMetal(ctx, 'ALL THREE ARTEFACTS RECOVERED!', 240, 203, { size: 11, metal: 'blue' });
+      drawMetal(ctx, 'NOW TO TAKE THEM HOME, TO MOUNT RIFFMORE...', 240, 220, { size: 10, metal: 'blue' });
     }
     if (this.t > 1.5 && Math.floor(this.t * 2) % 2 === 0) drawMetal(ctx, this.app.input.touching ? 'TAP TO CONTINUE' : 'PRESS ENTER', 240, 242, { size: 11, metal: 'steel' });
   }

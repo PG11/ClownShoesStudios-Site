@@ -1,7 +1,7 @@
 // Tile types and their procedurally-drawn 16x16 pixel art, one set per world theme.
 
 import { TILE } from '../config.js';
-import { makeCanvas, rng, artToCanvas } from '../engine/pixelart.js';
+import { makeCanvas, rng, artToCanvas, flipCanvas } from '../engine/pixelart.js';
 
 // Tile behaviour. solid: blocks all sides. oneWay: only from above. hurt: damages.
 export const TILE_TYPES = {
@@ -167,7 +167,8 @@ function makeCactus() {
   );
 }
 
-// Conveyor belt: 8 frames of chevrons sliding to the right.
+// Conveyor belt: 8 frames of chevrons sliding to the right (mirrored for
+// belts that run left).
 function makeBelt(f) {
   const [c, ctx] = makeCanvas(TILE, TILE);
   ctx.fillStyle = '#141218';
@@ -206,6 +207,7 @@ function makeSlick() {
 export function buildTileArt() {
   return {
     belt: makeBelts(),
+    beltLeft: makeBelts().map(flipCanvas), // the same, sliding left
     i: makeSlick(),
     grass: [makeGrassTop(11), makeGrassTop(23), makeGrassTop(37)],
     dirt: [makeDirt(5), makeDirt(9), makeDirt(13)],
@@ -370,6 +372,7 @@ export function buildThemeTiles(theme) {
     const brickCols = ['#4a2a3a', '#553044', '#3e2232'];
     return {
       belt: makeBelts(),
+      beltLeft: makeBelts().map(flipCanvas), // the same, sliding left
       i: makeSlick(),
       grass: [makeStreetTop(11), makeStreetTop(23), makeStreetTop(37)],
       dirt: [makeBrick(5, brickCols, '#1a1020'), makeBrick(9, brickCols, '#1a1020'), makeBrick(13, brickCols, '#1a1020')],
@@ -384,6 +387,7 @@ export function buildThemeTiles(theme) {
   if (theme === 'rap') {
     return {
       belt: makeBelts(),
+      beltLeft: makeBelts().map(flipCanvas), // the same, sliding left
       i: makeSlick(),
       grass: [makeRoofTop(11), makeRoofTop(23), makeRoofTop(37)],
       dirt: [makeConcrete(5), makeConcrete(9), makeConcrete(13)],

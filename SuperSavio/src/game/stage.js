@@ -158,6 +158,9 @@ const strum = (s, at) => (at < 0.3
   ? { name: 'charge', i: frameAt(s, 'charge', at / 0.3), up: 0 }
   : { name: 'blast', i: frameAt(s, 'blast', ((at - 0.3) % 0.55) / 0.5), up: 0, zap: true });
 
+// The same moves, for the ending.
+export const POSES = { BEAT, THROW, idle, leap, lob, strum };
+
 // Character select: each brother plays on the spot, jumps, then shows off.
 function routine(s, t) {
   const at = t % (14 * BEAT), air = (at - 5 * BEAT) / 0.62, big = at - 10 * BEAT;

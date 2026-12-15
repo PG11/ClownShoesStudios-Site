@@ -11,7 +11,7 @@
 import { TILE } from '../config.js';
 import { Enemy, sized } from './entities.js';
 import { ARTEFACTS, ARTEFACT_NAMES } from './artefacts.js';
-import { SoundRing } from './musicians.js';
+import { SoundRing, Musician } from './musicians.js';
 
 const MAX_HP = 24;
 const HIT_INVULN = 0.6;
@@ -436,10 +436,18 @@ export class PianoBot extends Boss {
 // WORLD 3: DJ SPINDECK (level 3-2, Sacred Axe)
 //   STRUT    walks towards you for a moment.
 //   VINYL    throws records that bounce along the floor (you can shoot them).
-//   SPIN     spins across the arena; jump over him. If he spins into the
-//            wall he's dizzy: the best time to stomp. Can't be stomped mid-spin.
+//   SPIN     spins across the arena; jump over him. He rebounds off the first
+//            wall (two walls when he's mad) and only gets dizzy when he hits
+//            the next one: the best time to stomp. Can't be stomped mid-spin.
 //   SCRATCH  scratches the decks, sending sound rings at two heights: jump
 //            the low ones, stay on the ground for the high ones.
+//   DROP     "BASS DROP!": leaps over to where you are, hangs in the air (a
+//            shadow shows where he'll land), then slams down, sending
+//            shockwaves both ways. When he's mad, speakers fall from the sky
+//            too, each with a shadow first. Can't be stomped in the air, but
+//            he's open for a moment after he lands.
+//   HYPE     when he's mad: calls in a hype man (an MC or a Beatboxer) who
+//            drops into the arena. Only one at a time.
 // ---------------------------------------------------------------------------
 export class DJ extends Boss {
   constructor(game, x, y) {
@@ -448,18 +456,132 @@ export class DJ extends Boss {
       name: 'DJ SPINDECK',
       subtitle: 'LORD OF THE TURNTABLES',
       barName: 'SPINDECK',
-      pattern: ['vinyl', 'spin', 'strut', 'scratch', 'vinyl', 'spin', 'strut'],
+      pattern: ['vinyl', 'spin', 'drop', 'strut', 'scratch', 'spin', 'drop', 'strut'],
       roar: 'scratch',
       defeatPose: 'defeated',
       dazedPose: 'hurt',
       starsX: 0,
       madText: 'DROP THE BASS!',
-      noStomp: ['spin'],
+      noStomp: ['spin', 'drop'],
     });
+    this.hypeT = 0; // time since the last hype man was called
+    this.hypes = 0;
+  }
+
+  get hypeManHere() {
+    const m = this.hypeMan;
+    return m && !m.dead && !m.dying;
+  }
+
+  // When he's mad, every so often he calls a hype man in before his next move.
+  startMove(move) {
+    if (this.enraged && !this.hypeManHere && this.hypeT > (this.hypes ? 9 : 0)) {
+      this.queued = move;
+      this.setState('hype');
+      return;
+    }
+    this.setState(move);
+  }
+
+  defeat(player) {
+    super.defeat(player);
+    // the hype man runs for it
+    if (this.hypeManHere) {
+      const m = this.hypeMan;
+      m.dying = 'knock';
+      m.vx = (m.cx < this.cx ? -1 : 1) * 120;
+      m.vy = -300;
+      this.game.effects.sparks(m.cx, m.y + 10, 10, '#ffffff');
+    }
   }
 
   fight(dt, fast) {
+    this.hypeT += dt;
     switch (this.state) {
+      case 'hype': {
+        this.stand(dt);
+        this.facePlayer();
+        this.pose = Math.floor(this.stateT * 8) % 2 ? 'hold' : 'scratch';
+        if (!this.thrown && this.stateT > 0.5) {
+          this.thrown = true;
+          this.hypes++;
+          this.hypeT = 0;
+          this.game.audio.play('mcshout');
+          this.game.effects.text(this.hypes % 2 ? 'HYPE MAN, GET IN HERE!' : 'GIVE ME A BEAT!', this.cx, this.y - 10, '#ffd040');
+          // he drops in on the far side from you
+          const a = this.game.arena, p = this.game.nearestPlayer(this.cx);
+          const mid = (a.left + a.right) / 2;
+          const x = p && p.cx < mid ? a.right - TILE * 4 : a.left + TILE * 4;
+          const m = new Musician(this.game, x, -TILE * 3, this.hypes % 2 ? 'mc' : 'beatboxer');
+          m.active = true;
+          m.facing = x > mid ? -1 : 1;
+          this.hypeMan = m;
+          this.game.spawn(m);
+        }
+        if (this.stateT > 1.2) {
+          const move = this.queued;
+          this.count = 0;
+          this.thrown = false;
+          this.setState(move);
+        }
+        break;
+      }
+
+      case 'drop': {
+        // crouch, leap over to where you are, hang there, slam down
+        const lvl = this.game.level;
+        if (!this.airborne) {
+          this.stand(dt);
+          const p = this.facePlayer();
+          this.pose = 'hold';
+          if (this.stateT > (fast ? 0.3 : 0.45)) {
+            const tx = p ? p.cx : this.cx;
+            this.airborne = true;
+            this.groundY = this.y + this.h;
+            this.vy = -560;
+            this.vx = Math.max(-420, Math.min(420, (tx - this.cx) / 0.4));
+            this.hangT = 0;
+            this.game.audio.play('spin');
+            this.game.effects.text('BASS DROP!', this.cx, this.y - 10, '#ff4040');
+          }
+          break;
+        }
+        if (this.vy < 0 || this.slamming) {
+          this.vy = Math.min(this.vy + (this.slamming ? 3000 : 1400) * dt, this.slamming ? 800 : 500);
+          const res = lvl.move(this, dt);
+          this.pose = this.slamming ? 'scratch' : 'spin';
+          if (this.slamming && res.landed) {
+            this.slamming = false;
+            this.vx = 0;
+            this.shockwaves(fast ? 200 : 165);
+            this.game.camera.shake(5, 0.35);
+            if (fast) this.dropSpeakers();
+            this.setState('land');
+          }
+          break;
+        }
+        // hanging at the top
+        this.vx = 0;
+        this.vy = 0;
+        this.hangT += dt;
+        this.pose = 'spin';
+        this.drawFlip = Math.floor(this.hangT * 14) % 2 ? -1 : 1;
+        if (this.hangT > (fast ? 0.3 : 0.45)) {
+          this.drawFlip = 1;
+          this.slamming = true;
+          this.vy = 200;
+        }
+        break;
+      }
+
+      case 'land': {
+        // open for a moment after landing
+        this.stand(dt);
+        this.pose = 'hold';
+        if (this.stateT > (fast ? 0.5 : 0.7)) this.nextMove();
+        break;
+      }
+
       case 'strut': {
         const p = this.facePlayer();
         const res = this.move(dt, fast ? 75 : 55);
@@ -504,6 +626,15 @@ export class DJ extends Boss {
         this.drawFlip = Math.floor(this.stateT * 14) % 2 ? -1 : 1;
         if (Math.random() < 0.5) this.game.effects.dust(this.cx, this.y + this.h);
         if (res.hitLeft || res.hitRight) {
+          if (this.count < (fast ? 2 : 1)) {
+            // rebound off the wall and spin back
+            this.count++;
+            this.dir = -this.dir;
+            this.game.audio.play('block');
+            this.game.camera.shake(2, 0.15);
+            this.game.effects.sparks(this.cx - this.dir * (this.w / 2), this.y + sized(30), 8, '#ffffff');
+            break;
+          }
           this.drawFlip = 1;
           this.crash();
         }
@@ -531,8 +662,22 @@ export class DJ extends Boss {
     }
   }
 
+  // Speakers fall out of the storm: one over you, two more elsewhere.
+  dropSpeakers() {
+    const a = this.game.arena, p = this.game.nearestPlayer(this.cx);
+    const groundY = this.y + this.h;
+    const xs = [p ? p.cx : (a.left + a.right) / 2];
+    for (let tries = 0; xs.length < 3 && tries < 40; tries++) {
+      const x = a.left + TILE * 2 + Math.random() * (a.right - a.left - TILE * 4);
+      if (xs.every((o) => Math.abs(o - x) > 70)) xs.push(x);
+    }
+    xs.forEach((x, i) => this.game.spawn(new FallingSpeaker(this.game, x, groundY, 0.75 + i * 0.25)));
+  }
+
   draw(ctx, camX) {
-    if (this.state === 'spin' && this.drawFlip === -1) {
+    // shadow under him while he's in the air
+    if (this.state === 'drop' && this.airborne) dangerMark(ctx, this.cx - camX, this.groundY, 22, this.stateT);
+    if ((this.state === 'spin' || this.state === 'drop') && this.drawFlip === -1) {
       this.facing = -this.facing;
       super.draw(ctx, camX);
       this.facing = -this.facing;
@@ -571,6 +716,69 @@ export class PianoKey {
     ctx.fillStyle = this.black ? '#303030' : '#f4f0e0';
     ctx.fillRect(-5, -2, 10, 4);
     ctx.restore();
+  }
+}
+
+// A flashing red warning on the floor where something is about to land.
+function dangerMark(ctx, x, groundY, r, t) {
+  x = Math.round(x);
+  const on = Math.floor(t * 10) % 2 === 0;
+  ctx.globalAlpha = on ? 0.75 : 0.4;
+  ctx.fillStyle = '#ff2020';
+  ctx.beginPath();
+  ctx.ellipse(x, groundY - 1, r, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = on ? 0.18 : 0.08;
+  ctx.fillRect(x - r * 0.6, 0, r * 1.2, groundY - 1);
+  ctx.globalAlpha = 1;
+}
+
+// A speaker falling out of the sky when DJ Spindeck drops the bass. Its shadow
+// grows on the floor first (warn seconds), then it drops and smashes.
+export class FallingSpeaker {
+  constructor(game, x, groundY, warn) {
+    Object.assign(this, { game, w: 20, h: 22, groundY, warn, t: 0, vy: 0, dead: false });
+    this.x = x - this.w / 2;
+    this.y = -60;
+    this.enemyShot = true;
+    this.persistent = true; // can't be shot down
+  }
+  get cx() {
+    return this.x + this.w / 2;
+  }
+  get harmful() {
+    return this.t > this.warn && this.y > 0;
+  }
+  update(dt) {
+    this.t += dt;
+    if (this.t < this.warn) return;
+    this.vy = Math.min(this.vy + 1600 * dt, 700);
+    this.y += this.vy * dt;
+    if (this.y + this.h >= this.groundY) {
+      this.dead = true;
+      this.game.audio.play('stomp');
+      this.game.camera.shake(2, 0.15);
+      this.game.effects.sparks(this.cx, this.groundY - 6, 12, '#c0c0c0');
+      this.game.effects.dust(this.cx, this.groundY);
+    }
+  }
+  draw(ctx, camX) {
+    const x = Math.round(this.x - camX);
+    dangerMark(ctx, x + 10, this.groundY, 13, this.t);
+    if (this.y < -this.h) return;
+    const y = Math.round(this.y);
+    ctx.fillStyle = '#0c0c10';
+    ctx.fillRect(x, y, 20, 22);
+    ctx.fillStyle = '#2a2a34';
+    ctx.fillRect(x + 1, y + 1, 18, 20);
+    for (const [cy, r] of [[6, 4], [15, 5]]) {
+      ctx.fillStyle = '#101014';
+      ctx.beginPath();
+      ctx.arc(x + 10, y + cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5a5a68';
+      ctx.fillRect(x + 9, y + cy - 1, 2, 2);
+    }
   }
 }
 
