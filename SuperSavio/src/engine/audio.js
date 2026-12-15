@@ -8,8 +8,8 @@ const MUSIC_FILES = {
   intro: { url: 'Assets/music/Intro/Victory Pixel.mp3', gain: 1 },
   level: { url: 'Assets/music/Country/Levelmusic.mp3', gain: 0.9 },
   boss: { url: 'Assets/music/Country/BossBattle.mp3', gain: 1 },
-  jazz: { url: 'Assets/music/Jazz/Jazz.mp3', gain: 0.82 },
-  rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.9 },
+  jazz: { url: 'Assets/music/Jazz/jazz.mp3', gain: 0.9 },
+  rap: { url: 'Assets/music/rap/rap.mp3', gain: 0.82 },
 };
 
 const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
