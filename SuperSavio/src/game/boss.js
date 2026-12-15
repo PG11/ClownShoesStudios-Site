@@ -299,12 +299,20 @@ export class BullRider extends Boss {
 // ---------------------------------------------------------------------------
 // WORLD 2: MAESTRO MECHANO, the clockwork piano robot (level 2-2, Amp of Power)
 //   STOMP   clanks towards you.
-//   KEYS    flexes, then fires a fan of piano keys at you.
+//   KEYS    flexes with his hands glowing (and a warning trill), then fires a
+//           fan of piano keys low at your feet: jump over them.
 //   LEAP    crouches and jumps to where you're standing; the landing sends
 //           out shockwaves. Can't be stomped while he's in the air.
 //   POUND   pounds the floor: shockwaves both ways, two or three times. Then
 //           he overheats for a moment: the best time to hit him.
 // ---------------------------------------------------------------------------
+// The piano-key volley. windup: seconds of warning before the first volley.
+// gap: seconds between volleys when he's overclocked. spread: radians between
+// keys. speed: pixels a second. The fan is aimed at your feet, so you can jump
+// over it at any distance. (A wider fan leaves gaps too small for Markio to
+// get through, so it's harder to dodge, not easier.)
+const KEYS = { windup: 0.9, gap: 1.0, spread: 0.12, speed: 140 };
+
 export class PianoBot extends Boss {
   constructor(game, x, y) {
     super(game, x, y, sized(46), sized(72), {
@@ -335,23 +343,37 @@ export class PianoBot extends Boss {
       }
 
       case 'keys': {
+        if (this.stateT <= dt) this.warned = -1;
         this.stand(dt);
         const p = this.facePlayer();
         const volleys = fast ? 2 : 1;
+        const { windup, gap, spread, speed } = KEYS;
         this.pose = this.timer > 0 ? 'keys' : 'flex';
-        if (this.stateT > 0.6 + this.count * 0.7 && this.count < volleys) {
+        const hx = this.cx + this.facing * sized(26), hy = this.y + sized(30);
+        const due = windup + this.count * gap; // when the next volley goes
+        if (this.count < volleys) {
+          // the warning: a trill as he winds up, and his hands glow
+          const warnFrom = this.count ? due - 0.5 : 0;
+          if (this.stateT >= warnFrom && this.warned !== this.count) {
+            this.warned = this.count;
+            this.game.audio.play('keyswarn');
+          }
+          if (this.stateT >= warnFrom && this.timer <= 0 && Math.random() < 0.6) {
+            this.game.effects.sparks(hx, hy, 2, Math.random() < 0.5 ? '#ffe060' : '#ffffff');
+          }
+        }
+        if (this.stateT > due && this.count < volleys) {
           this.count++;
           this.timer = 0.5;
           this.game.audio.play('clank');
-          const hx = this.cx + this.facing * sized(26), hy = this.y + sized(30);
-          const aim = p ? Math.atan2(p.y + p.h / 2 - hy, Math.abs(p.cx - hx)) : 0;
+          const aim = p ? Math.atan2(p.y + p.h - 2 - hy, Math.abs(p.cx - hx)) : 0; // at the feet
           for (let i = 0; i < 5; i++) {
-            const a = aim + (i - 2) * 0.16;
-            this.game.spawn(new PianoKey(this.game, hx, hy, Math.cos(a) * 190 * this.facing, Math.sin(a) * 190));
+            const a = aim + (i - 2) * spread;
+            this.game.spawn(new PianoKey(this.game, hx, hy, Math.cos(a) * speed * this.facing, Math.sin(a) * speed));
           }
         }
         if (this.timer > 0) this.timer -= dt;
-        if (this.stateT > 0.6 + volleys * 0.7 + 0.5) this.nextMove();
+        if (this.stateT > windup + (volleys - 1) * gap + 1.0) this.nextMove();
         break;
       }
 
