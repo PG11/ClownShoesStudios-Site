@@ -44,7 +44,7 @@ const CREDITS = [
   ['WHISKY AND BEER', 18, 'fire'],
   70,
   ['MARKIO AND DAVOS WILL RETURN IN:', 10, 'blue'],
-  ['SUPER MARKIO KART!', 30, 'red'],
+  ['SUPER SAVIO KART!', 30, 'red'],
 ];
 const FINAL_Y = 52; // where the last line stops
 
